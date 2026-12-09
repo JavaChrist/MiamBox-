@@ -1,8 +1,8 @@
-import { findRecipeNode, jsonLdToDraft, normalizeDraft } from "../../src/lib/recipe-draft";
-import { askRecipe } from "./grok";
-import { HttpError } from "./http";
-import { extractJsonLd, fetchPublicPage, htmlToText } from "./page";
-import { requireUser } from "./user";
+import { findRecipeNode, jsonLdToDraft, normalizeDraft } from "../../src/lib/recipe-draft.js";
+import { askRecipe } from "./grok.js";
+import { HttpError } from "./http.js";
+import { extractJsonLd, fetchPublicPage, htmlToText } from "./page.js";
+import { requireUser } from "./user.js";
 
 function asRecord(body: unknown): Record<string, unknown> {
   if (typeof body === "string") {

@@ -1,5 +1,5 @@
-import { readEnvValue } from "../../src/lib/env-value";
-import { HttpError } from "./http";
+import { readEnvValue } from "../../src/lib/env-value.js";
+import { HttpError } from "./http.js";
 
 const SYSTEM = `Tu structures des recettes de cuisine familiales en français.
 Réponds uniquement avec un objet JSON de la forme :

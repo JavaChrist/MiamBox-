@@ -1,0 +1,26 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "outDir": ".api-dist",
+    "rootDir": ".",
+    "strict": true,
+    "skipLibCheck": true,
+    "types": ["node"],
+    "esModuleInterop": true,
+    "noEmit": false,
+    "declaration": false,
+    "sourceMap": false
+  },
+  "include": [
+    "api/**/*.ts",
+    "src/lib/env-value.ts",
+    "src/lib/id.ts",
+    "src/lib/jsonld.ts",
+    "src/lib/recipe-draft.ts",
+    "src/lib/sections.ts",
+    "src/lib/types.ts",
+    "src/lib/units.ts"
+  ]
+}

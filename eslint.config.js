@@ -7,7 +7,7 @@ import tseslint from "typescript-eslint";
 const nativeDialogs = ["alert", "confirm", "prompt"];
 
 export default tseslint.config(
-  { ignores: ["dist/**", "dev-dist/**", "node_modules/**"] },
+  { ignores: ["dist/**", "dev-dist/**", ".api-dist/**", "node_modules/**"] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {

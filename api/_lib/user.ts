@@ -1,5 +1,5 @@
-import { adminAuth } from "./admin";
-import { HttpError } from "./http";
+import { adminAuth } from "./admin.js";
+import { HttpError } from "./http.js";
 
 export async function requireUser(authorization: string | undefined): Promise<{ uid: string }> {
   const header = Array.isArray(authorization) ? authorization[0] : authorization;

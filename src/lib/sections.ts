@@ -1,5 +1,5 @@
-import type { Category } from "./types";
-import { fold } from "./units";
+import type { Category } from "./types.js";
+import { fold } from "./units.js";
 
 export interface SectionNode {
   id: string;
