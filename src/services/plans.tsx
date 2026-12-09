@@ -7,6 +7,7 @@ import type { MergeLine } from "@/lib/units";
 import { useAuth } from "./auth";
 import { db, requireDb } from "./firebase";
 import { menuFrom, shoppingFrom, weekFrom } from "./mappers";
+import { reportStoreStatus } from "./store-status";
 
 interface PlansValue {
   menu: MenuState;
@@ -47,8 +48,14 @@ export function PlansProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!db || !uid) return;
-    const stopMenu = onSnapshot(doc(db, "users", uid, "data", "menu"), (snap) => setMenu(menuFrom(snap.data())));
-    const stopShopping = onSnapshot(doc(db, "users", uid, "data", "shopping"), (snap) => setShopping(shoppingFrom(snap.data())));
+    const stopMenu = onSnapshot(doc(db, "users", uid, "data", "menu"), (snap) => {
+      reportStoreStatus(null);
+      setMenu(menuFrom(snap.data()));
+    }, (error) => reportStoreStatus(error));
+    const stopShopping = onSnapshot(doc(db, "users", uid, "data", "shopping"), (snap) => {
+      reportStoreStatus(null);
+      setShopping(shoppingFrom(snap.data()));
+    }, (error) => reportStoreStatus(error));
     return () => {
       stopMenu();
       stopShopping();
@@ -57,7 +64,10 @@ export function PlansProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!db || !uid) return;
-    return onSnapshot(doc(db, "users", uid, "weeks", weekStart), (snap) => setWeek(weekFrom(weekStart, snap.data())));
+    return onSnapshot(doc(db, "users", uid, "weeks", weekStart), (snap) => {
+      reportStoreStatus(null);
+      setWeek(weekFrom(weekStart, snap.data()));
+    }, (error) => reportStoreStatus(error));
   }, [uid, weekStart]);
 
   const value = useMemo<PlansValue>(() => {

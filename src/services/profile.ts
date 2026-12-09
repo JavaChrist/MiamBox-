@@ -1,24 +1,67 @@
 import type { User } from "firebase/auth";
-import { collection, deleteDoc, doc, getDoc, getDocs, setDoc, updateDoc, writeBatch } from "firebase/firestore";
+import { collection, deleteDoc, doc, getDoc, getDocs, runTransaction, setDoc, updateDoc, writeBatch } from "firebase/firestore";
+import { firebaseCode } from "@/lib/auth-errors";
 import { legacySectionId, SECTION_TREE, sectionName } from "@/lib/sections";
 import { fold } from "@/lib/units";
+import { AppError } from "./errors";
 import { requireDb } from "./firebase";
 
 export const BOOK_VERSION = 2;
+export const MAX_DISPLAY_NAME = 79;
 
-export async function ensureUser(user: User): Promise<void> {
-  const ref = doc(requireDb(), "users", user.uid);
-  const snap = await getDoc(ref);
-  if (snap.exists()) return;
-  await setDoc(ref, {
-    email: (user.email ?? "").toLowerCase(),
-    displayName: user.displayName ?? "",
-    photoURL: user.photoURL ?? "",
-    familyId: null,
-    createdAt: Date.now(),
-    defaultsCreated: false,
-    seedPrompted: false,
+export function cleanDisplayName(name: string): string {
+  return name.trim().slice(0, MAX_DISPLAY_NAME);
+}
+
+export async function ensureUser(user: User, preferredName?: string): Promise<void> {
+  const database = requireDb();
+  const ref = doc(database, "users", user.uid);
+  const displayName = cleanDisplayName(preferredName ?? user.displayName ?? "");
+  await runTransaction(database, async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists()) {
+      tx.set(ref, {
+        email: (user.email ?? "").toLowerCase(),
+        displayName,
+        photoURL: user.photoURL ?? "",
+        familyId: null,
+        createdAt: Date.now(),
+        defaultsCreated: false,
+        seedPrompted: false,
+      });
+      return;
+    }
+    const current = snap.data();
+    const patch: Record<string, unknown> = {};
+    if (typeof current.displayName !== "string") patch.displayName = displayName;
+    if (typeof current.photoURL !== "string") patch.photoURL = user.photoURL ?? "";
+    if (!("familyId" in current)) patch.familyId = null;
+    if (typeof current.defaultsCreated !== "boolean") patch.defaultsCreated = false;
+    if (typeof current.seedPrompted !== "boolean") patch.seedPrompted = false;
+    if (Object.keys(patch).length) tx.update(ref, patch);
   });
+}
+
+export async function saveDisplayName(user: User, name: string): Promise<string> {
+  const trimmed = name.trim();
+  if (!trimmed) throw new AppError("Le nom ne peut pas être vide.");
+  if (trimmed.length > MAX_DISPLAY_NAME) throw new AppError("Le nom doit faire moins de 80 caractères.");
+  try {
+    await ensureUser(user, trimmed);
+    await updateDoc(doc(requireDb(), "users", user.uid), { displayName: trimmed });
+    return trimmed;
+  } catch (error) {
+    if (error instanceof AppError) throw error;
+    const code = firebaseCode(error).replace(/^firestore\//, "");
+    if (code === "permission-denied") {
+      throw new AppError("L'enregistrement du nom a été refusé (permission-denied). Déployez firestore.rules, et gardez un nom de moins de 80 caractères.");
+    }
+    if (code === "not-found") throw new AppError("Le profil n'existe pas encore (not-found).");
+    if (code === "unavailable" || code === "deadline-exceeded") {
+      throw new AppError("Firestore est injoignable. Un bloqueur de publicité peut bloquer l'enregistrement du nom.");
+    }
+    throw error;
+  }
 }
 
 /** Crée l'arbre des sections et range les anciennes catégories plates dedans. */

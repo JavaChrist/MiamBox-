@@ -71,9 +71,11 @@ Dans `.env.local`, mettez `VITE_FIREBASE_EMULATORS=1` et un `VITE_FIREBASE_PROJE
 
 ```bash
 npx firebase-tools login
-npx firebase-tools use <id-du-projet>
-npx firebase-tools deploy --only firestore,storage
+npx firebase-tools use miambox-ae4c4
+npx firebase-tools deploy --only firestore:rules,firestore:indexes,storage
 ```
+
+Pour le projet de production, la base Firestore doit déjà exister en mode production (règles verrouillées). Ne la recréez pas si elle est là. Une région courante pour une famille en France est `eur3`. Dans Authentication → Settings → Authorized domains, `miam-box.vercel.app` doit figurer. Un utilisateur ajouté à la main dans la console a le mot de passe saisi à ce moment-là, et l'adresse n'est confirmée que si la case E-mail vérifié est cochée. L'écran Compte, et l'écran de connexion, ont un diagnostic : domaine, fournisseur e-mail, lecture et écriture du profil.
 
 Les fichiers sont `firestore.rules`, `firestore.indexes.json`, `storage.rules` et `firebase.json`.
 

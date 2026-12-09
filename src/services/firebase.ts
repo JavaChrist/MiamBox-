@@ -18,12 +18,18 @@ export const firebaseReady = Boolean(config.apiKey && config.authDomain && confi
 const app: FirebaseApp | null = firebaseReady ? initializeApp(config) : null;
 
 function createDb(firebaseApp: FirebaseApp): Firestore {
+  const network = { experimentalAutoDetectLongPolling: true };
   try {
     return initializeFirestore(firebaseApp, {
+      ...network,
       localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
     });
   } catch {
-    return getFirestore(firebaseApp);
+    try {
+      return initializeFirestore(firebaseApp, network);
+    } catch {
+      return getFirestore(firebaseApp);
+    }
   }
 }
 
