@@ -158,7 +158,7 @@ export function RecipeForm() {
       meals,
       notes,
     });
-    const persist = async (file: File | null) => {
+    const persist = async (file: File | null, dropPhoto: boolean) => {
       const saved = await library.save({
         id: existing?.id,
         title: draft.title === "Recette importée" && !title.trim() ? "" : title.trim(),
@@ -176,14 +176,14 @@ export function RecipeForm() {
         meals,
         shared: isAuthor ? shared && Boolean(family.family) : Boolean(existing?.shared),
         photoFile: file,
-        removePhoto: file ? removePhoto : false,
+        removePhoto: dropPhoto,
         notes,
       });
       clearDraft();
       navigate(`/recettes/${saved.id}`);
     };
     try {
-      await persist(photoFile);
+      await persist(photoFile, removePhoto && !photoFile);
     } catch (error) {
       if (error instanceof PhotoUploadError) {
         const without = await modal.confirm({
@@ -194,7 +194,7 @@ export function RecipeForm() {
         });
         if (without) {
           try {
-            await persist(null);
+            await persist(null, true);
           } catch (again) {
             await modal.error(again);
           }
