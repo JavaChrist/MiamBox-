@@ -6,6 +6,7 @@ import { MENU_ROLES, type MenuRole } from "@/lib/types";
 import { useLibrary } from "@/services/library";
 import { usePlans } from "@/services/plans";
 import { Button, ButtonLink } from "@/ui/Button";
+import { RecipeThumb } from "@/ui/RecipeThumb";
 import { Page } from "@/ui/Page";
 import { Stepper } from "@/ui/Stepper";
 import { useModal } from "@/ui/modal/ModalProvider";
@@ -42,9 +43,12 @@ export function MenuScreen() {
           {entries.map((entry) => (
             <li key={entry.recipe.id} className="flex flex-col gap-3 rounded-3xl border border-line bg-surface p-4">
               <div className="flex items-start justify-between gap-3">
-                <div>
+                <div className="flex items-center gap-3">
+                  <RecipeThumb photo={entry.recipe.photoUrl} title={entry.recipe.title} />
+                  <div>
                   <h3 className="font-display text-xl">{entry.recipe.title}</h3>
                   <p className="text-sm text-ink-soft">Écrite pour {formatPeople(entry.recipe.servings)}</p>
+                  </div>
                 </div>
                 <button type="button" className="inline-flex size-11 items-center justify-center rounded-xl text-ink-soft hover:text-danger" aria-label={`Retirer ${entry.recipe.title}`} onClick={() => void plans.removeFromMenu(entry.recipe.id)}>
                   <Trash2 aria-hidden className="size-5" />

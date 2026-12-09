@@ -1,6 +1,7 @@
 import { collection, deleteDoc, doc, onSnapshot, setDoc, type Unsubscribe } from "firebase/firestore";
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { createId } from "@/lib/id";
+import { reorderSiblings } from "@/lib/sections";
 import type { Category, Recipe, RecipeMeta } from "@/lib/types";
 import { EMPTY_META } from "@/lib/types";
 import { useAuth } from "./auth";
@@ -21,6 +22,7 @@ interface LibraryValue {
   addSection: (name: string, parentId: string | null) => Promise<void>;
   renameSection: (section: Category, name: string) => Promise<void>;
   removeSection: (section: Category) => Promise<void>;
+  moveSection: (section: Category, direction: -1 | 1) => Promise<void>;
   seedExamples: () => Promise<number>;
   recipeById: (id: string) => Recipe | undefined;
 }
@@ -133,6 +135,16 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
           await setDoc(doc(db, "users", currentUid, "categories", child.id), { name: child.name, parentId: section.parentId, sortOrder: child.sortOrder });
         }
         await deleteDoc(doc(db, "users", currentUid, "categories", section.id));
+      },
+      async moveSection(section, direction) {
+        if (!db) return;
+        const database = db;
+        const siblings = [...categories.filter((item) => item.parentId === section.parentId)].sort(
+          (a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name, "fr"),
+        );
+        const next = reorderSiblings(siblings, section.id, direction);
+        if (!next) return;
+        await Promise.all(next.map((entry, order) => setDoc(doc(database, "users", currentUid, "categories", entry.id), { sortOrder: order }, { merge: true })));
       },
       seedExamples: () => seedExampleRecipes(currentUid, new Set(recipes.map((recipe) => recipe.id))),
     };

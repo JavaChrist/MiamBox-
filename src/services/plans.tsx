@@ -28,6 +28,7 @@ interface PlansValue {
   markAtHome: (id: string, atHome: boolean) => Promise<void>;
   addManual: (name: string, quantity: number | null, unit: string) => Promise<void>;
   removeManual: (id: string) => Promise<void>;
+  clearShopping: () => Promise<void>;
 }
 
 const PlansContext = createContext<PlansValue | null>(null);
@@ -132,6 +133,16 @@ export function PlansProvider({ children }: { children: ReactNode }) {
         await writeShopping(addManualItem(shoppingRef.current, name, quantity, unit));
       },
       removeManual: (id) => writeShopping({ ...shoppingRef.current, items: shoppingRef.current.items.filter((item) => item.id !== id) }),
+      clearShopping: () => {
+        const kept = shoppingRef.current.items.filter((item) => item.atHome);
+        return writeShopping({
+          ...shoppingRef.current,
+          label: kept.length ? shoppingRef.current.label : "",
+          source: kept.length ? shoppingRef.current.source : null,
+          items: kept,
+          updatedAt: Date.now(),
+        });
+      },
     };
   }, [menu, shopping, uid, week, weekStart]);
 

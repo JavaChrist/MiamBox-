@@ -14,12 +14,14 @@ import {
   type User,
 } from "firebase/auth";
 import { GoogleAuthProvider, OAuthProvider } from "firebase/auth";
-import { doc, getDoc, onSnapshot } from "firebase/firestore";
+import { doc, getDoc, onSnapshot, updateDoc } from "firebase/firestore";
+import { deleteObject, getDownloadURL, ref, uploadBytes } from "firebase/storage";
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { describeFirebaseError, firebaseCode, type SignInMethod } from "@/lib/auth-errors";
+import { describeFirebaseError, firebaseCode, storagePhotoMessage, type SignInMethod } from "@/lib/auth-errors";
+import { compressImage } from "@/lib/image";
 import type { UserProfile } from "@/lib/types";
 import { AppError, errorMessage } from "./errors";
-import { auth as firebaseAuth, db, firebaseReady, requireAuth, requireDb } from "./firebase";
+import { auth as firebaseAuth, db, firebaseReady, requireAuth, requireBucket, requireDb } from "./firebase";
 import { profileFrom } from "./mappers";
 import { ensureUser, saveDisplayName } from "./profile";
 import { reportStoreStatus } from "./store-status";
@@ -37,6 +39,7 @@ interface AuthValue {
   resetPassword: (email: string) => Promise<void>;
   signOutUser: () => Promise<void>;
   updateDisplayName: (name: string) => Promise<void>;
+  updateProfilePhoto: (file: File | null) => Promise<void>;
   sendVerification: () => Promise<void>;
   confirmVerification: () => Promise<void>;
 }
@@ -236,6 +239,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const snap = await getDoc(doc(requireDb(), "users", current.uid));
         setProfile(profileFrom(snap.data()));
         setUser(requireAuth().currentUser);
+      },
+      async updateProfilePhoto(file) {
+        const current = requireAuth().currentUser;
+        if (!current) throw new AppError("Connectez-vous pour continuer.");
+        await ensureUser(current);
+        const path = `users/${current.uid}/photos/profile.jpg`;
+        const stored = ref(requireBucket(), path);
+        let photoURL = "";
+        try {
+          if (file) {
+            const blob = await compressImage(file, 512);
+            await uploadBytes(stored, blob, { contentType: "image/jpeg" });
+            const url = await getDownloadURL(stored);
+            photoURL = `${url}${url.includes("?") ? "&" : "?"}v=${Date.now()}`;
+          } else {
+            try {
+              await deleteObject(stored);
+            } catch {
+              /* Pas encore de photo, ou Storage indisponible pour la suppression. */
+            }
+          }
+          await updateDoc(doc(requireDb(), "users", current.uid), { photoURL });
+        } catch (error) {
+          if (error instanceof AppError) throw error;
+          throw new AppError(storagePhotoMessage(error));
+        }
+        const snap = await getDoc(doc(requireDb(), "users", current.uid));
+        setProfile(profileFrom(snap.data()));
       },
     }),
     [bootError, profile, ready, user],

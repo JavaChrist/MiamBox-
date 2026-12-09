@@ -82,6 +82,18 @@ export function descendantIds(sections: Category[], id: string): string[] {
   return ids;
 }
 
+/** Déplace une section parmi ses voisines. null si le déplacement est impossible. */
+export function reorderSiblings<T extends { id: string }>(items: T[], id: string, direction: -1 | 1): T[] | null {
+  const index = items.findIndex((item) => item.id === id);
+  const target = index + direction;
+  if (index < 0 || target < 0 || target >= items.length) return null;
+  const next = items.slice();
+  const [item] = next.splice(index, 1);
+  if (!item) return null;
+  next.splice(target, 0, item);
+  return next;
+}
+
 function byOrder(a: Category, b: Category): number {
   return a.sortOrder - b.sortOrder || a.name.localeCompare(b.name, "fr");
 }

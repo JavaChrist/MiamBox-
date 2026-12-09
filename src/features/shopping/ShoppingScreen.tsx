@@ -56,6 +56,25 @@ export function ShoppingScreen() {
           <Printer aria-hidden className="size-5" />
           Imprimer
         </Button>
+        {shown.length > 0 && (
+          <Button
+            type="button"
+            variant={shown.every((item) => item.checked) ? "primary" : "secondary"}
+            onClick={() =>
+              void (async () => {
+                const confirmed = await modal.confirm({
+                  title: "Vider la liste ?",
+                  body: "Les articles à acheter sont retirés. Ceux déjà à la maison restent de côté.",
+                  confirmLabel: "Vider",
+                });
+                if (confirmed) await plans.clearShopping();
+              })()
+            }
+          >
+            <Trash2 aria-hidden className="size-5" />
+            Vider la liste
+          </Button>
+        )}
       </div>
       <p className="hidden print:block">
         {plans.shopping.label || "Liste de courses"} · {formatDay(mondayOf(new Date()))}

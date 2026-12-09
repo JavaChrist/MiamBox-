@@ -1,4 +1,4 @@
-import { BookOpen, CalendarDays, CircleUser, CloudOff, Menu, Monitor, Moon, Refrigerator, ShoppingCart, Sun, Upload, Users, UtensilsCrossed, X, type LucideIcon } from "lucide-react";
+import { BookOpen, CalendarDays, CircleUser, CloudOff, LogOut, Menu, Monitor, Moon, Refrigerator, ShoppingCart, Sun, Upload, Users, UtensilsCrossed, X, type LucideIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router";
 import { WelcomeSeed } from "@/features/recipes/WelcomeSeed";
@@ -6,19 +6,20 @@ import { useAuth } from "@/services/auth";
 import { AccountAvatar } from "./AccountAvatar";
 import { useFamily } from "@/services/family";
 import { subscribeStoreStatus } from "@/services/store-status";
+import { useModal } from "./modal/ModalProvider";
 import { useTheme } from "./ThemeProvider";
 
-const LINKS: { to: string; label: string; icon: LucideIcon }[] = [
-  { to: "/", label: "Couverture", icon: BookOpen },
-  { to: "/livre", label: "Le livre", icon: BookOpen },
-  { to: "/importer", label: "Importer", icon: Upload },
-  { to: "/frigo", label: "Frigo", icon: Refrigerator },
+const LINKS: { to: string; label: string; icon: LucideIcon; end?: boolean }[] = [
+  { to: "/", label: "Couverture", icon: BookOpen, end: true },
+  { to: "/livre", label: "Le Livre", icon: BookOpen },
+  { to: "/sections", label: "Sections", icon: BookOpen },
   { to: "/menu", label: "Menu", icon: UtensilsCrossed },
+  { to: "/frigo", label: "Frigo", icon: Refrigerator },
   { to: "/planning", label: "Semaine", icon: CalendarDays },
   { to: "/courses", label: "Courses", icon: ShoppingCart },
+  { to: "/importer", label: "Importer", icon: Upload },
   { to: "/famille", label: "Famille", icon: Users },
   { to: "/compte", label: "Compte", icon: CircleUser },
-  { to: "/sections", label: "Sections", icon: BookOpen },
 ];
 
 const THEME_LABEL = { system: "Thème : suivre le système", light: "Thème : clair", dark: "Thème : sombre" } as const;
@@ -41,6 +42,7 @@ function useOnline(): boolean {
 export function Layout() {
   const { setting, cycle } = useTheme();
   const auth = useAuth();
+  const modal = useModal();
   const online = useOnline();
   const [storeIssue, setStoreIssue] = useState<string | null>(null);
   useEffect(() => subscribeStoreStatus(setStoreIssue), []);
@@ -119,6 +121,7 @@ export function Layout() {
                   <li key={item.to}>
                     <NavLink
                       to={item.to}
+                      end={item.end}
                       className={({ isActive }) => `flex min-h-12 items-center gap-3 rounded-xl px-3 ${isActive ? "bg-gold-soft font-semibold text-gold" : "text-ink"}`}
                     >
                       <Icon aria-hidden className="size-5" />
@@ -129,7 +132,24 @@ export function Layout() {
                 );
               })}
             </ul>
-            <button type="button" className="mt-auto flex min-h-12 items-center gap-3 rounded-xl px-3 text-ink" aria-label={THEME_LABEL[setting]} onClick={cycle}>
+            <button
+              type="button"
+              className="mt-auto flex min-h-12 items-center gap-3 rounded-xl px-3 text-ink"
+              onClick={() =>
+                void (async () => {
+                  const confirmed = await modal.confirm({
+                    title: "Se déconnecter ?",
+                    body: "Vos recettes restent dans le livre. Vous pourrez vous reconnecter ensuite.",
+                    confirmLabel: "Se déconnecter",
+                  });
+                  if (confirmed) await auth.signOutUser();
+                })()
+              }
+            >
+              <LogOut aria-hidden className="size-5" />
+              Déconnexion
+            </button>
+            <button type="button" className="flex min-h-12 items-center gap-3 rounded-xl px-3 text-ink" aria-label={THEME_LABEL[setting]} onClick={cycle}>
               <ThemeIcon aria-hidden className="size-5" />
               {setting === "light" ? "Thème clair" : setting === "dark" ? "Thème sombre" : "Thème du système"}
             </button>

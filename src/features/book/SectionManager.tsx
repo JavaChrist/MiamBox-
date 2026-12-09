@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronRight, Pencil, Plus, Trash2 } from "lucide-react";
+import { ChevronDown, ChevronRight, ChevronUp, Pencil, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { childrenOf, rootsOf } from "@/lib/sections";
 import type { Category } from "@/lib/types";
@@ -49,6 +49,8 @@ export function SectionManager() {
 
   const renderBranch = (section: Category, depth: number) => {
     const children = childrenOf(library.categories, section.id);
+    const siblings = (section.parentId ? childrenOf(library.categories, section.parentId) : rootsOf(library.categories));
+    const index = siblings.findIndex((item) => item.id === section.id);
     const open = openIds.has(section.id);
     const parent = depth === 0;
     return (
@@ -79,6 +81,24 @@ export function SectionManager() {
             <span className={parent ? "font-display text-xl font-semibold" : "font-medium"}>{section.name}</span>
           </span>
           <span className="ml-auto flex shrink-0">
+            <button
+              type="button"
+              className={iconButton}
+              aria-label={`Monter ${section.name}`}
+              disabled={busy || index <= 0}
+              onClick={() => void run(() => library.moveSection(section, -1))}
+            >
+              <ChevronUp aria-hidden className="size-4" />
+            </button>
+            <button
+              type="button"
+              className={iconButton}
+              aria-label={`Descendre ${section.name}`}
+              disabled={busy || index < 0 || index >= siblings.length - 1}
+              onClick={() => void run(() => library.moveSection(section, 1))}
+            >
+              <ChevronDown aria-hidden className="size-4" />
+            </button>
             <button
               type="button"
               className={iconButton}

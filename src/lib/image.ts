@@ -1,8 +1,10 @@
 import { AppError } from "@/services/errors";
 
-/** Réduit la photo avant envoi : grand côté 1600 px, JPEG. */
-export async function compressImage(file: File): Promise<Blob> {
-  if (!file.type.startsWith("image/")) throw new AppError("Choisissez une image.");
+/** Réduit la photo avant envoi : grand côté maxSide px, JPEG. */
+export async function compressImage(file: File, maxSide = 1600): Promise<Blob> {
+  const named = /\.(jpe?g|png|webp|heic|heif)$/i.test(file.name);
+  if (file.type && !file.type.startsWith("image/") && !named) throw new AppError("Choisissez une image.");
+  if (!file.type && !named) throw new AppError("Choisissez une image.");
   let bitmap: ImageBitmap;
   try {
     bitmap = await createImageBitmap(file);
@@ -10,7 +12,6 @@ export async function compressImage(file: File): Promise<Blob> {
     throw new AppError("Ce format d'image n'est pas pris en charge. Utilisez une photo JPEG ou PNG.");
   }
   try {
-    const maxSide = 1600;
     const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
     const width = Math.max(1, Math.round(bitmap.width * scale));
     const height = Math.max(1, Math.round(bitmap.height * scale));

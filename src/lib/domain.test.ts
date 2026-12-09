@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { formatAmount, formatDuration, formatNumber } from "./format";
-import { isKnownSection, sectionOptions } from "./sections";
+import { isKnownSection, reorderSiblings, sectionOptions } from "./sections";
 import { menuTotals, scaledLines, type PlannedRecipe } from "./menu";
 import { jsonLdToDraft, parseIsoDuration } from "./recipe-draft";
 import { buildShoppingList } from "./shopping";
@@ -146,6 +146,17 @@ describe("sections", () => {
     expect(isKnownSection(tree, "gibier")).toBe(true);
     expect(isKnownSection(tree, "section-d-un-autre")).toBe(false);
     expect(isKnownSection(tree, null)).toBe(false);
+  });
+
+  it("réordonne une section parmi ses voisines", () => {
+    const siblings = [
+      { id: "a", name: "Entrées" },
+      { id: "b", name: "Plats" },
+      { id: "c", name: "Desserts" },
+    ];
+    expect(reorderSiblings(siblings, "b", -1)?.map((item) => item.id)).toEqual(["b", "a", "c"]);
+    expect(reorderSiblings(siblings, "a", -1)).toBeNull();
+    expect(reorderSiblings(siblings, "c", 1)).toBeNull();
   });
 });
 

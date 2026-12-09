@@ -6,6 +6,7 @@ import { childrenOf, descendantIds, isKnownSection, rootsOf } from "@/lib/sectio
 import { ALLERGEN_TAGS, DIET_TAGS } from "@/lib/types";
 import { fold } from "@/lib/units";
 import { metaOf, useLibrary } from "@/services/library";
+import { RecipeThumb } from "@/ui/RecipeThumb";
 import { useTitle } from "@/ui/useTitle";
 
 export function Book() {
@@ -104,10 +105,13 @@ export function Book() {
                 const favorite = metaOf(library.meta, recipe.id).favorite;
                 return (
                   <li key={recipe.id}>
-                    <Link to={`/recettes/${recipe.id}`} className="flex items-baseline justify-between gap-4 py-4 focus-visible:outline-2 focus-visible:outline-gold">
-                      <span className="font-display text-xl">
-                        {favorite && <Heart aria-hidden className="mr-2 inline size-4 text-gold" fill="currentColor" />}
-                        {recipe.title}
+                    <Link to={`/recettes/${recipe.id}`} className="flex items-center justify-between gap-4 py-3 focus-visible:outline-2 focus-visible:outline-gold">
+                      <span className="flex min-w-0 items-center gap-3">
+                        <RecipeThumb photo={recipe.photoUrl} title={recipe.title} />
+                        <span className="font-display text-xl">
+                          {favorite && <Heart aria-hidden className="mr-2 inline size-4 text-gold" fill="currentColor" />}
+                          {recipe.title}
+                        </span>
                       </span>
                       {minutes > 0 && <span className="shrink-0 text-sm text-ink-soft">{formatDuration(minutes)}</span>}
                     </Link>

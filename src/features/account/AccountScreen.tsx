@@ -1,8 +1,9 @@
-import { Download, LogOut } from "lucide-react";
+import { Camera, Download, LogOut, Trash2 } from "lucide-react";
 import { collection, getDocs } from "firebase/firestore";
 import { useEffect, useState } from "react";
 import { DiagnosticPanel } from "@/features/account/DiagnosticPanel";
 import { useAuth } from "@/services/auth";
+import { AccountAvatar } from "@/ui/AccountAvatar";
 import { requireDb } from "@/services/firebase";
 import { useLibrary } from "@/services/library";
 import { usePlans } from "@/services/plans";
@@ -27,6 +28,8 @@ export function AccountScreen() {
     if (edited) return;
     setName(auth.profile?.displayName || auth.user?.displayName || "");
   }, [auth.profile?.displayName, auth.user?.displayName, edited]);
+
+  const customPhoto = Boolean(auth.profile?.photoURL && auth.profile.photoURL !== (auth.user?.photoURL ?? ""));
 
   const run = async (action: () => Promise<void>) => {
     setBusy(true);
@@ -64,6 +67,60 @@ export function AccountScreen() {
 
   return (
     <Page title="Compte" lede={auth.user?.email ?? "Session en cours"}>
+      <section className="flex flex-col gap-3 rounded-3xl border border-line bg-surface p-5">
+        <h2 className="font-display text-2xl">Photo</h2>
+        <div className="flex items-center gap-4">
+          <AccountAvatar
+            key={auth.profile?.photoURL || auth.user?.photoURL || "initiales"}
+            name={auth.profile?.displayName || auth.user?.displayName || ""}
+            email={auth.user?.email ?? ""}
+            photo={auth.profile?.photoURL || auth.user?.photoURL || ""}
+          />
+          <p className="text-sm text-ink-soft">Cette photo remplace les initiales dans l'en-tête. Sans photo, le compte Google est utilisé s'il en a une.</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <label className="inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-xl border border-line px-4 font-semibold">
+            <Camera aria-hidden className="size-5" />
+            {customPhoto ? "Changer la photo" : "Ajouter une photo"}
+            <input
+              className="sr-only"
+              type="file"
+              accept="image/*,.heic,.heif"
+              disabled={busy}
+              onChange={(event) => {
+                const file = event.target.files?.[0] ?? null;
+                event.target.value = "";
+                if (!file) return;
+                void run(async () => {
+                  await auth.updateProfilePhoto(file);
+                  await modal.success({ title: "Photo enregistrée", body: "Elle apparaît dans l'en-tête." });
+                });
+              }}
+            />
+          </label>
+          {customPhoto ? (
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={busy}
+              onClick={() =>
+                void run(async () => {
+                  const confirmed = await modal.confirm({
+                    title: "Retirer la photo ?",
+                    body: "L'en-tête reviendra aux initiales, ou à la photo Google s'il y en a une.",
+                    confirmLabel: "Retirer",
+                  });
+                  if (!confirmed) return;
+                  await auth.updateProfilePhoto(null);
+                })
+              }
+            >
+              <Trash2 aria-hidden className="size-5" />
+              Retirer
+            </Button>
+          ) : null}
+        </div>
+      </section>
       <form
         className="flex flex-col gap-3 rounded-3xl border border-line bg-surface p-5"
         onSubmit={(event) => {

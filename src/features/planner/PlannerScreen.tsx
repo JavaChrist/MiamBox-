@@ -12,6 +12,7 @@ import { usePlans } from "@/services/plans";
 import { Button } from "@/ui/Button";
 import { Page } from "@/ui/Page";
 import { Stepper } from "@/ui/Stepper";
+import { RecipeThumb } from "@/ui/RecipeThumb";
 import { input } from "@/ui/styles";
 import { useModal } from "@/ui/modal/ModalProvider";
 import { useTitle } from "@/ui/useTitle";
@@ -148,7 +149,8 @@ function RecipePicker({
         <ul className="flex max-h-80 flex-col gap-2 overflow-auto">
           {visible.map((recipe) => (
             <li key={recipe.id}>
-              <button type="button" className="min-h-12 w-full rounded-xl border border-line px-3 text-left hover:bg-gold-soft" onClick={() => onPick(recipe.id)}>
+              <button type="button" className="flex min-h-12 w-full items-center gap-3 rounded-xl border border-line px-3 text-left hover:bg-gold-soft" onClick={() => onPick(recipe.id)}>
+                <RecipeThumb photo={recipe.photoUrl} title={recipe.title} />
                 {recipe.title}
               </button>
             </li>
