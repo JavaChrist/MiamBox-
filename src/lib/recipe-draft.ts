@@ -1,5 +1,6 @@
 import { createId } from "./id";
-import { DEFAULT_CATEGORIES, KNOWN_TAGS, type Ingredient, type RecipeDraft, type Step } from "./types";
+import { legacySectionId, SECTION_NAMES, sectionName } from "./sections";
+import { COSTS, DIFFICULTIES, KNOWN_TAGS, type Cost, type Difficulty, type Ingredient, type RecipeDraft, type Step } from "./types";
 import { fold, parseIngredientLine } from "./units";
 
 function asString(value: unknown): string {
@@ -26,8 +27,23 @@ function clampServings(value: unknown): number {
 export function matchCategory(name: string): string {
   const folded = fold(name);
   if (!folded) return "";
-  const found = DEFAULT_CATEGORIES.find((category) => fold(category) === folded || folded.includes(fold(category)));
+  const legacy = legacySectionId(name);
+  if (legacy) return sectionName(legacy) || name.slice(0, 80);
+  const found = SECTION_NAMES.find((section) => fold(section) === folded);
   return found ?? name.slice(0, 80);
+}
+
+function asDifficulty(value: unknown): Difficulty {
+  const text = fold(asString(value));
+  const found = DIFFICULTIES.find((item) => item.id === text || fold(item.label) === text);
+  return found?.id ?? "facile";
+}
+
+function asCost(value: unknown): Cost {
+  const text = fold(asString(value));
+  if (text === "bon marche" || text === "bon-marche") return "bon-marche";
+  const found = COSTS.find((item) => item.id === text || fold(item.label) === text);
+  return found?.id ?? "bon-marche";
 }
 
 function normalizeTags(value: unknown): string[] {
@@ -84,15 +100,20 @@ export function normalizeDraft(input: unknown): RecipeDraft {
   const ingredients = Array.isArray(source.ingredients)
     ? source.ingredients.map(normalizeIngredient).filter((item): item is Ingredient => Boolean(item)).slice(0, 80)
     : [];
-  const steps = Array.isArray(source.steps)
+  const rawSteps = Array.isArray(source.steps)
     ? source.steps.map(normalizeStep).filter((item): item is Step => Boolean(item)).slice(0, 40)
     : [];
+  const stepRest = rawSteps.reduce((sum, step) => sum + (step.restMinutes ?? 0), 0);
+  const steps = rawSteps.map((step) => ({ ...step, restMinutes: null }));
   return {
     title: asString(source.title).slice(0, 160) || "Recette importée",
     categoryName: matchCategory(asString(source.categoryName)),
     servings: clampServings(source.servings),
     prepMinutes: minutesOrNull(source.prepMinutes),
     cookMinutes: minutesOrNull(source.cookMinutes),
+    restMinutes: minutesOrNull(source.restMinutes) ?? (stepRest > 0 ? stepRest : null),
+    difficulty: asDifficulty(source.difficulty),
+    cost: asCost(source.cost),
     ingredients,
     steps,
     tags: normalizeTags(source.tags),

@@ -4,19 +4,24 @@ const SYSTEM = `Tu structures des recettes de cuisine familiales en français.
 Réponds uniquement avec un objet JSON de la forme :
 {
   "title": "string",
-  "categoryName": "une de : Entrées, Soupes, Viandes, Poissons, Accompagnements, Desserts, Gâteaux, Spécialités, Gâteaux de Noël, Pâtisserie (tartes et gâteaux), ou une chaîne vide",
+  "categoryName": "une de : Chaudes, Froides, Viande, Poissons, Végétarien, Gibier, Spécialités, Accompagnements, Desserts, Tartes, Gâteaux, Gâteaux de Noël, ou une chaîne vide",
   "servings": 4,
   "prepMinutes": 15,
   "cookMinutes": 30,
+  "restMinutes": null,
+  "difficulty": "facile",
+  "cost": "bon-marche",
   "ingredients": [{ "quantity": 200, "unit": "g", "name": "farine" }],
-  "steps": [{ "text": "action", "restMinutes": null }],
+  "steps": [{ "text": "action" }],
   "tags": ["végétarien"],
   "notes": ""
 }
 Règles :
 - N'invente pas une quantité précise si elle est absente : quantity vaut null.
 - Unités courtes : g, kg, ml, cl, l, c. à s., c. à c., pièce, gousse, tranche, pincée.
-- Le repos se note sur l'étape concernée, en minutes, sinon null.
+- restMinutes est le repos total de la recette, en minutes, ou null. Ne mets pas de repos sur les étapes.
+- difficulty : facile, moyen ou difficile.
+- cost : bon-marche, moyen ou cher.
 - tags uniquement parmi : végétarien, végan, sans gluten, sans lactose, gluten, lactose, œufs, arachides, fruits à coque, soja, poisson, crustacés, céleri, moutarde, sésame, sulfites, lupin, mollusques.
 - notes : seulement une ambiguïté utile, sinon chaîne vide.`;
 

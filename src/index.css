@@ -105,9 +105,147 @@ html:has(dialog[open]) {
   }
 }
 
+.book-cover {
+  display: flex;
+  width: min(18rem, 78vw);
+  aspect-ratio: 3 / 4.4;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.4rem 1.2rem 1.2rem 0.4rem;
+  background:
+    linear-gradient(90deg, rgb(0 0 0 / 0.35), transparent 16%),
+    #0a1f44;
+  box-shadow: 0 24px 50px rgb(0 0 0 / 0.28);
+  padding: 2rem 1.5rem;
+  color: #f4f6fb;
+  text-align: center;
+}
+
+.book-cover-rule {
+  width: 4.5rem;
+  height: 1px;
+  background: #e0b44c;
+}
+
+.book-cover-kicker {
+  color: #c3cde2;
+  font-size: 0.8rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+.book-cover-open {
+  margin-top: 2rem;
+  color: #e0b44c;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.book-shell {
+  margin: 0 auto;
+  max-width: 68rem;
+  padding: 1rem 1rem 2.5rem;
+}
+
+.book-spread {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+}
+
+.book-page {
+  min-height: 28rem;
+  flex: 1;
+  border: 1px solid var(--line);
+  border-radius: 0.3rem 1.2rem 1.2rem 0.3rem;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  padding: 1.5rem 1.25rem 2rem;
+}
+
+.book-tabs {
+  display: flex;
+  gap: 0.35rem;
+}
+
+.book-tabs-top {
+  margin-bottom: 0.75rem;
+  padding-inline: 0.15rem;
+  overflow-x: auto;
+  scroll-padding-inline: 0.5rem;
+}
+
+.book-tabs-side {
+  display: none;
+  flex-direction: column;
+  padding-top: 1.5rem;
+}
+
+.book-tab,
+.book-subtab {
+  border: 1px solid var(--line);
+  background: var(--deep);
+  color: var(--ink-soft);
+  padding: 0.45rem 0.8rem;
+  white-space: nowrap;
+}
+
+.book-tab {
+  border-radius: 0.7rem 0.7rem 0 0;
+}
+
+.book-tab-active,
+.book-subtab-active {
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.book-subtab {
+  border-radius: 0.7rem 0.7rem 0 0;
+  background: transparent;
+}
+
+.page-turn {
+  animation: page-turn 520ms ease;
+  transform-origin: left center;
+}
+
+@keyframes page-turn {
+  from {
+    opacity: 0.35;
+    transform: perspective(1400px) rotateY(-16deg);
+  }
+}
+
+@media (min-width: 768px) {
+  .book-tabs-top {
+    display: none;
+  }
+
+  .book-tabs-side {
+    display: flex;
+  }
+
+  .book-tab-side {
+    border-radius: 0 0.7rem 0.7rem 0;
+    writing-mode: vertical-rl;
+    padding: 0.9rem 0.45rem;
+  }
+
+  .book-tab-side.book-tab-active {
+    border-left-color: var(--surface);
+    margin-left: -1px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .modal[open],
-  .fade-in {
+  .fade-in,
+  .page-turn {
     animation: none;
   }
 }

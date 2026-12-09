@@ -1,20 +1,25 @@
-import { Clock, Heart, Hourglass, Pencil, Share2, Trash2, Users } from "lucide-react";
+import { ChefHat, Clock, Coins, Heart, LayoutGrid, List, Minus, Pencil, Plus, Share2, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { useNavigate, useParams } from "react-router";
 import { formatAmount, formatDuration, formatPeople } from "@/lib/format";
-import { DIET_TAGS } from "@/lib/types";
-import { fold, scaleQuantity } from "@/lib/units";
+import { restMinutes } from "@/lib/menu";
+import { COSTS, DIFFICULTIES } from "@/lib/types";
+import { scaleQuantity } from "@/lib/units";
 import { useAuth } from "@/services/auth";
 import { useFamily } from "@/services/family";
 import { metaOf, useLibrary } from "@/services/library";
 import { Button, ButtonLink } from "@/ui/Button";
-import { Page } from "@/ui/Page";
 import { Stars } from "@/ui/Stars";
-import { Stepper } from "@/ui/Stepper";
 import { input } from "@/ui/styles";
 import { useModal } from "@/ui/modal/ModalProvider";
 import { useTitle } from "@/ui/useTitle";
 import { useAddToMenu } from "./useAddToMenu";
+
+function ingredientCaption(name: string): string {
+  const trimmed = name.trim();
+  if (/^(de\s|d['’])/i.test(trimmed)) return trimmed;
+  return /^[aeiouhéèêëàâîïôûyhœ]/i.test(trimmed) ? `d'${trimmed}` : `de ${trimmed}`;
+}
 
 export function RecipeDetail() {
   const { id = "" } = useParams();
@@ -28,20 +33,19 @@ export function RecipeDetail() {
   const meta = metaOf(library.meta, id);
   const [people, setPeople] = useState<number | null>(null);
   const [notes, setNotes] = useState<string | null>(null);
+  const [grid, setGrid] = useState(true);
+  const [checked, setChecked] = useState<string[]>([]);
   useTitle(recipe?.title ?? "Recette");
 
-  if (library.loading) {
-    return (
-      <Page title="Recette" back={{ to: "/recettes", label: "Recettes" }}>
-        <p className="text-ink-soft">Chargement…</p>
-      </Page>
-    );
-  }
+  if (library.loading) return <main className="px-6 py-16 text-ink-soft">Chargement…</main>;
   if (!recipe) {
     return (
-      <Page title="Recette introuvable" back={{ to: "/recettes", label: "Recettes" }}>
-        <p className="text-ink-soft">Elle a peut-être été supprimée, ou vous n'y avez pas accès.</p>
-      </Page>
+      <main className="mx-auto max-w-3xl px-4 py-10">
+        <h1 className="font-display text-3xl">Recette introuvable</h1>
+        <ButtonLink to="/livre" variant="secondary" className="mt-4">
+          Retour au livre
+        </ButtonLink>
+      </main>
     );
   }
 
@@ -51,7 +55,11 @@ export function RecipeDetail() {
   const canEdit = isOwner || recipe.shared;
   const canDelete = isOwner || (recipe.shared && family.family?.ownerId === user?.uid);
   const noteValue = notes ?? meta.notes;
-  const rest = recipe.steps.reduce((sum, step) => sum + (step.restMinutes ?? 0), 0);
+  const rest = restMinutes(recipe);
+  const total = (recipe.prepMinutes ?? 0) + (recipe.cookMinutes ?? 0) + rest;
+  const difficulty = DIFFICULTIES.find((item) => item.id === recipe.difficulty)?.label ?? "Facile";
+  const cost = COSTS.find((item) => item.id === recipe.cost)?.label ?? "Bon marché";
+  const back = recipe.categoryId ? `/livre/${recipe.categoryId}` : "/livre";
 
   const run = async (action: () => Promise<void>) => {
     try {
@@ -62,120 +70,50 @@ export function RecipeDetail() {
   };
 
   return (
-    <Page title={recipe.title} back={{ to: "/recettes", label: "Recettes" }}>
-      <div className="overflow-hidden rounded-3xl border border-line bg-surface">
-        {recipe.photoUrl ? <img src={recipe.photoUrl} alt="" className="aspect-[16/9] w-full object-cover" /> : null}
-        <div className="flex flex-col gap-4 p-5">
-          <div className="flex flex-wrap items-center gap-2 text-sm text-ink-soft">
-            {recipe.categoryName && <span className="rounded-full bg-gold-soft px-3 py-1 text-ink">{recipe.categoryName}</span>}
-            {recipe.shared && <span className="rounded-full bg-gold-soft px-3 py-1 text-ink">Partagée</span>}
-            {recipe.prepMinutes ? (
-              <span className="inline-flex items-center gap-1">
-                <Clock aria-hidden className="size-4" />
-                Préparation {formatDuration(recipe.prepMinutes)}
-              </span>
-            ) : null}
-            {recipe.cookMinutes ? <span>Cuisson {formatDuration(recipe.cookMinutes)}</span> : null}
-            {rest > 0 ? (
-              <span className="inline-flex items-center gap-1">
-                <Hourglass aria-hidden className="size-4" />
-                Repos {formatDuration(rest)}
-              </span>
-            ) : null}
-          </div>
-          {recipe.tags.length > 0 && (
-            <ul className="flex flex-wrap gap-2">
-              {recipe.tags.map((tag) => (
-                <li key={tag} className={`rounded-full px-3 py-1 text-sm ${DIET_TAGS.some((item) => fold(item) === fold(tag)) ? "bg-gold-soft text-ink" : "bg-surface-light text-ink"}`}>
-                  {tag}
-                </li>
-              ))}
-            </ul>
-          )}
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-abyss p-3">
-            <div>
-              <p className="text-sm text-ink-soft">Afficher pour</p>
-              <p className="text-sm text-ink-soft">Recette écrite pour {formatPeople(recipe.servings)}</p>
-            </div>
-            <Stepper value={shownPeople} min={1} max={48} label="le nombre de personnes" onChange={setPeople} />
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Button type="button" variant="secondary" onClick={() => void addToMenu(recipe).catch((error: unknown) => modal.error(error))}>
-              <Users aria-hidden className="size-5" />
-              Ajouter au menu
-            </Button>
-            <Button type="button" variant="ghost" onClick={() => void run(() => library.setMeta(recipe.id, { favorite: !meta.favorite }))}>
+    <main className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-4 py-6">
+      <button type="button" className="w-fit text-sm text-ink-soft" onClick={() => navigate(back)}>
+        Retour au livre
+      </button>
+      {recipe.photoUrl && <img src={recipe.photoUrl} alt="" className="mx-auto aspect-[16/10] w-full max-h-80 rounded-2xl object-cover" />}
+      <header className="flex flex-col items-center gap-5 text-center">
+        <h1 className="font-display text-4xl font-semibold">{recipe.title}</h1>
+        <p className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-sm text-ink-soft">
+          <span className="inline-flex items-center gap-1">
+            <Clock aria-hidden className="size-4" />
+            {formatDuration(total || recipe.prepMinutes || recipe.cookMinutes || 0)}
+          </span>
+          <span aria-hidden>•</span>
+          <span className="inline-flex items-center gap-1">
+            <ChefHat aria-hidden className="size-4" />
+            {difficulty}
+          </span>
+          <span aria-hidden>•</span>
+          <span className="inline-flex items-center gap-1">
+            <Coins aria-hidden className="size-4" />
+            {cost}
+          </span>
+        </p>
+        <div className="flex gap-6">
+          <button type="button" className="flex flex-col items-center gap-1" aria-pressed={meta.favorite} onClick={() => void run(() => library.setMeta(recipe.id, { favorite: !meta.favorite }))}>
+            <span className="flex size-12 items-center justify-center rounded-full border border-line">
               <Heart aria-hidden className="size-5" fill={meta.favorite ? "currentColor" : "none"} />
-              {meta.favorite ? "Dans les favoris" : "Favori"}
-            </Button>
-          </div>
-        </div>
-      </div>
-
-      <section className="flex flex-col gap-3">
-        <h2 className="font-display text-2xl">Ingrédients</h2>
-        <ul className="flex flex-col gap-2">
-          {recipe.ingredients.map((item) => {
-            const amount = formatAmount(scaleQuantity(item.quantity, factor), item.unit);
-            return (
-              <li key={item.id} className="flex gap-3 rounded-2xl border border-line bg-surface px-4 py-3">
-                <span className="min-w-24 font-semibold tabular-nums">{amount}</span>
-                <span>{item.name}</span>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
-
-      <section className="flex flex-col gap-3">
-        <h2 className="font-display text-2xl">Préparation</h2>
-        <ol className="flex flex-col gap-3">
-          {recipe.steps.map((step, index) => (
-            <li key={step.id} className="flex gap-3 rounded-2xl border border-line bg-surface p-4">
-              <span className="font-display text-xl text-gold">{index + 1}</span>
-              <div className="flex flex-col gap-2">
-                <p>{step.text}</p>
-                {step.restMinutes ? (
-                  <p className="inline-flex items-center gap-2 text-sm text-ink-soft">
-                    <Hourglass aria-hidden className="size-4" />
-                    Repos : {formatDuration(step.restMinutes)}
-                  </p>
-                ) : null}
-              </div>
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      <section className="flex flex-col gap-3 rounded-3xl border border-line bg-surface p-5">
-        <h2 className="font-display text-2xl">Mes notes</h2>
-        <p className="text-sm text-ink-soft">Visibles seulement par vous, même si la recette est partagée.</p>
-        <Stars value={meta.rating} onChange={(rating) => void run(() => library.setMeta(recipe.id, { rating }))} />
-        <textarea className={`${input} min-h-28 py-3`} value={noteValue} onChange={(event) => setNotes(event.target.value)} />
-        <Button type="button" variant="secondary" className="self-start" onClick={() => void run(() => library.setMeta(recipe.id, { notes: noteValue.trim() }))}>
-          Enregistrer la note
-        </Button>
-      </section>
-
-      <div className="no-print flex flex-wrap gap-2">
-        {canEdit && (
-          <ButtonLink to={`/recettes/${recipe.id}/modifier`} variant="secondary">
-            <Pencil aria-hidden className="size-5" />
-            Modifier
-          </ButtonLink>
-        )}
-        {isOwner && family.family && (
-          <Button
+            </span>
+            Favori
+          </button>
+          <button
             type="button"
-            variant="secondary"
+            className="flex flex-col items-center gap-1"
+            aria-pressed={recipe.shared}
             onClick={() =>
               void run(async () => {
+                if (!isOwner || !family.family) {
+                  await modal.info({ title: "Partager", body: family.family ? "Seul l'auteur peut partager cette recette avec la famille." : "Créez une famille pour partager cette recette." });
+                  return;
+                }
                 const next = !recipe.shared;
                 const confirmed = await modal.confirm({
                   title: next ? "Partager avec la famille ?" : "Retirer le partage ?",
-                  body: next
-                    ? "Tous les membres pourront voir et modifier cette recette."
-                    : "Elle redeviendra visible seulement par vous.",
+                  body: next ? "Tous les membres pourront voir et modifier cette recette." : "Elle redeviendra visible seulement par vous.",
                   confirmLabel: next ? "Partager" : "Retirer",
                 });
                 if (!confirmed) return;
@@ -189,6 +127,9 @@ export function RecipeDetail() {
                   steps: recipe.steps,
                   prepMinutes: recipe.prepMinutes,
                   cookMinutes: recipe.cookMinutes,
+                  restMinutes: rest || null,
+                  difficulty: recipe.difficulty,
+                  cost: recipe.cost,
                   tags: recipe.tags,
                   shared: next,
                   photoFile: null,
@@ -198,9 +139,100 @@ export function RecipeDetail() {
               })
             }
           >
-            <Share2 aria-hidden className="size-5" />
-            {recipe.shared ? "Retirer le partage" : "Partager"}
-          </Button>
+            <span className="flex size-12 items-center justify-center rounded-full border border-line">
+              <Share2 aria-hidden className="size-5" />
+            </span>
+            Partager
+          </button>
+        </div>
+      </header>
+
+      <section className="flex flex-col gap-4">
+        <h2 className="font-display text-3xl">Ingrédients</h2>
+        <hr className="border-[var(--line)]" />
+        <div className="flex items-center justify-between gap-3">
+          <div className="inline-flex items-center rounded-full border border-line">
+            <button type="button" className="flex size-11 items-center justify-center" aria-label="Diminuer le nombre de personnes" onClick={() => setPeople(Math.max(1, shownPeople - 1))}>
+              <Minus aria-hidden className="size-4" />
+            </button>
+            <span className="min-w-28 text-center text-sm">{formatPeople(shownPeople)}</span>
+            <button type="button" className="flex size-11 items-center justify-center" aria-label="Augmenter le nombre de personnes" onClick={() => setPeople(Math.min(48, shownPeople + 1))}>
+              <Plus aria-hidden className="size-4" />
+            </button>
+          </div>
+          <div className="inline-flex rounded-full border border-line">
+            <button type="button" className={`flex size-11 items-center justify-center ${grid ? "text-gold" : ""}`} aria-label="Grille" aria-pressed={grid} onClick={() => setGrid(true)}>
+              <LayoutGrid aria-hidden className="size-4" />
+            </button>
+            <button type="button" className={`flex size-11 items-center justify-center ${grid ? "" : "text-gold"}`} aria-label="Liste" aria-pressed={!grid} onClick={() => setGrid(false)}>
+              <List aria-hidden className="size-4" />
+            </button>
+          </div>
+        </div>
+        <ul className={grid ? "grid grid-cols-2 items-start gap-3" : "flex flex-col gap-3"}>
+          {recipe.ingredients.map((item) => {
+            const amount = formatAmount(scaleQuantity(item.quantity, factor), item.unit);
+            const on = checked.includes(item.id);
+            return (
+              <li key={item.id}>
+                <label className={`flex gap-3 rounded-2xl border border-line p-3 ${on ? "text-ink-soft" : ""}`}>
+                  <input
+                    type="checkbox"
+                    className="mt-1 size-4 accent-[var(--gold)]"
+                    checked={on}
+                    onChange={() => setChecked((current) => (current.includes(item.id) ? current.filter((id) => id !== item.id) : [...current, item.id]))}
+                  />
+                  <span>
+                    {amount && <span className="block font-semibold">{amount}</span>}
+                    <span className="block text-sm">{amount ? ingredientCaption(item.name) : item.name}</span>
+                  </span>
+                </label>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
+      <section className="flex flex-col gap-5">
+        <h2 className="font-display text-3xl">Préparation</h2>
+        <hr className="border-[var(--line)]" />
+        <div className="rounded-3xl bg-surface-light px-4 py-6 text-center">
+          <p>Temps total : {formatDuration(total)}</p>
+          <hr className="my-4 border-[var(--line)]" />
+          <div className="grid grid-cols-3 gap-2 text-sm">
+            <p>Préparation : {recipe.prepMinutes ? formatDuration(recipe.prepMinutes) : "—"}</p>
+            <p>Repos : {rest ? formatDuration(rest) : "—"}</p>
+            <p>Cuisson : {recipe.cookMinutes ? formatDuration(recipe.cookMinutes) : "—"}</p>
+          </div>
+        </div>
+        <ol className="flex flex-col gap-8">
+          {recipe.steps.map((step, index) => (
+            <li key={step.id}>
+              <h3 className="text-xs tracking-[0.16em] text-ink-soft">ÉTAPE {index + 1}</h3>
+              <p className="mt-2 leading-relaxed">{step.text}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <h2 className="font-display text-2xl">Mes notes</h2>
+        <Stars value={meta.rating} onChange={(rating) => void run(() => library.setMeta(recipe.id, { rating }))} />
+        <textarea className={`${input} min-h-28 py-3`} value={noteValue} onChange={(event) => setNotes(event.target.value)} />
+        <Button type="button" variant="secondary" className="self-start" onClick={() => void run(() => library.setMeta(recipe.id, { notes: noteValue.trim() }))}>
+          Enregistrer la note
+        </Button>
+        <Button type="button" variant="ghost" className="self-start" onClick={() => void addToMenu(recipe)}>
+          Ajouter au menu
+        </Button>
+      </section>
+
+      <div className="no-print flex flex-wrap gap-2">
+        {canEdit && (
+          <ButtonLink to={`/recettes/${recipe.id}/modifier`} variant="secondary">
+            <Pencil aria-hidden className="size-4" />
+            Modifier
+          </ButtonLink>
         )}
         {canDelete && (
           <Button
@@ -208,25 +240,18 @@ export function RecipeDetail() {
             variant="danger"
             onClick={() =>
               void run(async () => {
-                const confirmed = await modal.destructive({
-                  title: "Supprimer cette recette ?",
-                  body: "La photo et le texte seront effacés. Cette action est définitive.",
-                });
+                const confirmed = await modal.destructive({ title: "Supprimer cette recette ?", body: "La photo et le texte seront effacés. Cette action est définitive." });
                 if (!confirmed) return;
                 await library.remove(recipe);
-                navigate("/recettes");
+                navigate(back);
               })
             }
           >
-            <Trash2 aria-hidden className="size-5" />
+            <Trash2 aria-hidden className="size-4" />
             Supprimer
           </Button>
         )}
-        {!isOwner && recipe.shared && <p className="self-center text-sm text-ink-soft">Recette de la famille. Vous pouvez la modifier.</p>}
       </div>
-      <Link to="/recettes" className="sr-only">
-        Retour
-      </Link>
-    </Page>
+    </main>
   );
 }

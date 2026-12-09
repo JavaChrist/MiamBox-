@@ -59,6 +59,8 @@ export default defineConfig({
         ],
       },
       workbox: {
+        // Nouveau nom de cache : les PWA déjà installées proposent la mise à jour et prennent les nouvelles icônes.
+        cacheId: "miambox-icons-2",
         globPatterns: ["**/*.{js,css,html,svg,png,ico,woff2}"],
         navigateFallback: "/index.html",
         navigateFallbackDenylist: [/^\/api\//],

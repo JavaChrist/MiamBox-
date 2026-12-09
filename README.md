@@ -7,7 +7,7 @@ Le socle reprend les habitudes de [GéoFR](https://github.com/JavaChrist/geo-eur
 ## Fonctions
 
 - Compte : e-mail et mot de passe (avec confirmation de l'adresse et réinitialisation), Google, Apple.
-- Catégories par défaut, renommables et supprimables. La suppression passe par une modale et range les recettes concernées dans « Sans catégorie ».
+- Le livre s'ouvre comme un classeur : couverture, intercalaires (sections et sous-sections), sommaire, puis la page recette. Les sections se créent, se renomment et se suppriment dans l'application.
 - Recettes : titre, catégorie, photo (appareil ou fichier, compressée), personnes, ingrédients, étapes, préparation, cuisson, repos affiché sur l'étape (sans minuteur), étiquettes de régime et d'allergènes, favori, note et appréciation personnelles.
 - Le nombre de personnes recalcule les quantités affichées.
 - Recherche, filtres par catégorie, étiquette et favoris.
@@ -141,27 +141,26 @@ Une fois le site en HTTPS :
 
 L'icône, le nom MiamBox et le plein écran viennent du manifeste. Au prochain déploiement, une modale propose **Mettre à jour** ou **Plus tard**. Les recettes déjà ouvertes restent lisibles hors ligne grâce au cache Firestore et au service worker (l'envoi d'une nouvelle photo demande le réseau).
 
-## Remplacer les icônes
+## Icônes
 
-Les fichiers actuels sont des placeholders (cocotte or sur fond bleu nuit). Remplacez-les **en gardant exactement ces noms** :
+Les fichiers ci-dessous sont les icônes de l'application (toque, livre ouvert, mot MiamBox). Les noms restent ceux-ci :
 
 | Fichier | Taille | Usage |
 | --- | --- | --- |
-| `public/favicon.svg` | vectoriel | Onglet (navigateurs récents) et source du placeholder |
+| `public/favicon.svg` | 96×96 dans un SVG léger | Onglet (navigateurs récents) |
 | `public/favicon.ico` | 16×16, 32×32 et 48×48 | Onglet (navigateurs plus anciens) |
 | `public/apple-touch-icon.png` | 180×180 | Écran d'accueil iOS |
-| `public/icons/logo.svg` | vectoriel | Logo dans l'en-tête et l'écran de connexion |
+| `public/icons/logo.svg` | 192×192 dans un SVG | Logo dans la couverture, l'écran de connexion et la configuration |
 | `public/icons/icon-192.png` | 192×192 | Manifeste PWA, `purpose: any` |
 | `public/icons/icon-512.png` | 512×512 | Manifeste PWA, `purpose: any` |
-| `public/icons/icon-maskable-192.png` | 192×192 | Manifeste PWA, `purpose: maskable` (contenu dans la zone sûre centrale, fond plein) |
+| `public/icons/icon-maskable-192.png` | 192×192 | Manifeste PWA, `purpose: maskable` (fond orange plein, dessin dans la zone sûre) |
 | `public/icons/icon-maskable-512.png` | 512×512 | Manifeste PWA, `purpose: maskable` |
 
-Le fond des icônes maskable doit aller jusqu'au bord : Android en découpe une partie. `npm run icons` régénère les placeholders.
+`npm run icons` ne les écrase pas : il s'arrête, sauf si vous le relancez avec `MIAMBOX_REGENERATE_PLACEHOLDERS=1`, ce qui redessine seulement les anciens placeholders (cocotte or sur fond bleu).
 
 ## À faire de votre côté
 
 - Créer le projet Firebase, activer les fournisseurs (y compris Apple), déployer les règles.
 - Renseigner les variables Vercel, dont la clé Admin et `XAI_API_KEY`.
 - Ajouter le domaine de production aux domaines autorisés Firebase.
-- Remplacer les icônes.
 - L'e-mail d'invitation n'est pas envoyé : la personne voit l'invitation en se connectant avec la bonne adresse.

@@ -3,7 +3,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router";
 import { createId } from "@/lib/id";
 import { clearDraft, normalizeDraft, readDraft } from "@/lib/recipe-draft";
-import { ALLERGEN_TAGS, DIET_TAGS, UNIT_SUGGESTIONS, type Ingredient, type RecipeDraft, type Step } from "@/lib/types";
+import { sectionOptions } from "@/lib/sections";
+import { ALLERGEN_TAGS, COSTS, DIET_TAGS, DIFFICULTIES, UNIT_SUGGESTIONS, type Cost, type Difficulty, type Ingredient, type RecipeDraft, type Step } from "@/lib/types";
 import { fold } from "@/lib/units";
 import { useAuth } from "@/services/auth";
 import { useFamily } from "@/services/family";
@@ -54,6 +55,9 @@ export function RecipeForm() {
   const [servings, setServings] = useState(String(initialDraft?.servings ?? 4));
   const [prep, setPrep] = useState(initialDraft?.prepMinutes ? String(initialDraft.prepMinutes) : "");
   const [cook, setCook] = useState(initialDraft?.cookMinutes ? String(initialDraft.cookMinutes) : "");
+  const [rest, setRest] = useState(initialDraft?.restMinutes ? String(initialDraft.restMinutes) : "");
+  const [difficulty, setDifficulty] = useState<Difficulty>(initialDraft?.difficulty ?? "facile");
+  const [cost, setCost] = useState<Cost>(initialDraft?.cost ?? "bon-marche");
   const [ingredients, setIngredients] = useState<Ingredient[]>(initialDraft?.ingredients.length ? initialDraft.ingredients : [blankIngredient()]);
   const [steps, setSteps] = useState<Step[]>(initialDraft?.steps.length ? initialDraft.steps : [blankStep()]);
   const [tags, setTags] = useState<string[]>(initialDraft?.tags ?? []);
@@ -77,6 +81,9 @@ export function RecipeForm() {
     setServings(String(existing.servings));
     setPrep(existing.prepMinutes ? String(existing.prepMinutes) : "");
     setCook(existing.cookMinutes ? String(existing.cookMinutes) : "");
+    setRest(existing.restMinutes ? String(existing.restMinutes) : String(existing.steps.reduce((sum, step) => sum + (step.restMinutes ?? 0), 0) || ""));
+    setDifficulty(existing.difficulty ?? "facile");
+    setCost(existing.cost ?? "bon-marche");
     setIngredients(existing.ingredients.length ? existing.ingredients : [blankIngredient()]);
     setSteps(existing.steps.length ? existing.steps : [blankStep()]);
     setTags(existing.tags);
@@ -140,6 +147,9 @@ export function RecipeForm() {
         servings: Number(servings),
         prepMinutes: prep,
         cookMinutes: cook,
+        restMinutes: rest,
+        difficulty,
+        cost,
         ingredients,
         steps,
         tags,
@@ -155,6 +165,9 @@ export function RecipeForm() {
         steps,
         prepMinutes: draft.prepMinutes,
         cookMinutes: draft.cookMinutes,
+        restMinutes: draft.restMinutes,
+        difficulty,
+        cost,
         tags,
         shared: isAuthor ? shared && Boolean(family.family) : Boolean(existing?.shared),
         photoFile,
@@ -182,7 +195,7 @@ export function RecipeForm() {
     <Page
       title={initialDraft ? "Vérifier avant d'enregistrer" : existing ? "Modifier la recette" : "Nouvelle recette"}
       lede={initialDraft ? "Relisez le texte, corrigez-le, puis enregistrez-le dans le livre." : "Titre, quantités, étapes et photo."}
-      back={{ to: existing ? `/recettes/${existing.id}` : "/recettes", label: "Retour" }}
+      back={{ to: existing ? `/recettes/${existing.id}` : "/livre", label: "Retour" }}
     >
       <form
         className="flex flex-col gap-5"
@@ -195,17 +208,14 @@ export function RecipeForm() {
           <Field label="Titre">
             <input className={input} required value={title} onChange={(event) => setTitle(event.target.value)} />
           </Field>
-          <Field label="Catégorie">
+          <Field label="Section">
             <select className={input} value={categoryId} onChange={(event) => chooseCategory(event.target.value)}>
-              <option value="">Sans catégorie</option>
-              {library.categories.map((category) => (
-                <option key={category.id} value={category.id}>
-                  {category.name}
+              <option value="">Sans section</option>
+              {sectionOptions(library.categories).map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.label}
                 </option>
               ))}
-              {categoryName && !library.categories.some((category) => fold(category.name) === fold(categoryName)) && (
-                <option value={categoryId}>{categoryName}</option>
-              )}
             </select>
           </Field>
           <div className="grid gap-4 sm:grid-cols-3">
@@ -217,6 +227,27 @@ export function RecipeForm() {
             </Field>
             <Field label="Cuisson (min)">
               <input className={input} inputMode="numeric" value={cook} onChange={(event) => setCook(event.target.value)} />
+            </Field>
+            <Field label="Repos (min)" hint="Affiché dans le résumé, sans minuteur.">
+              <input className={input} inputMode="numeric" value={rest} onChange={(event) => setRest(event.target.value)} />
+            </Field>
+            <Field label="Difficulté">
+              <select className={input} value={difficulty} onChange={(event) => setDifficulty(event.target.value as Difficulty)}>
+                {DIFFICULTIES.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.label}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Coût">
+              <select className={input} value={cost} onChange={(event) => setCost(event.target.value as Cost)}>
+                {COSTS.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.label}
+                  </option>
+                ))}
+              </select>
             </Field>
           </div>
         </section>
@@ -352,14 +383,6 @@ export function RecipeForm() {
                   </span>
                 </div>
                 <textarea className={`${input} min-h-24 py-3`} value={step.text} onChange={(event) => setSteps((current) => current.map((row) => (row.id === step.id ? { ...row, text: event.target.value } : row)))} />
-                <Field label="Repos indiqué sur cette étape (min)" hint="Affiché seulement, sans minuteur.">
-                  <input
-                    className={input}
-                    inputMode="numeric"
-                    value={step.restMinutes ?? ""}
-                    onChange={(event) => setSteps((current) => current.map((row) => (row.id === step.id ? { ...row, restMinutes: parseQty(event.target.value) } : row)))}
-                  />
-                </Field>
               </li>
             ))}
           </ol>

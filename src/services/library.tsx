@@ -6,8 +6,8 @@ import { EMPTY_META } from "@/lib/types";
 import { useAuth } from "./auth";
 import { db } from "./firebase";
 import { categoryFrom, metaFrom, recipeFrom } from "./mappers";
-import { ensureDefaultCategories } from "./profile";
-import { clearCategoryRecipes, deleteRecipe, renameCategoryRecipes, saveRecipe, seedExampleRecipes, setRecipeMeta, type RecipeSave } from "./recipe-store";
+import { ensureBook } from "./profile";
+import { deleteRecipe, moveCategoryRecipes, renameCategoryRecipes, saveRecipe, seedExampleRecipes, setRecipeMeta, type RecipeSave } from "./recipe-store";
 
 interface LibraryValue {
   loading: boolean;
@@ -17,9 +17,9 @@ interface LibraryValue {
   save: (input: RecipeSave) => Promise<string>;
   remove: (recipe: Recipe) => Promise<void>;
   setMeta: (recipeId: string, patch: Partial<RecipeMeta>) => Promise<void>;
-  addCategory: (name: string) => Promise<void>;
-  renameCategory: (category: Category, name: string) => Promise<void>;
-  removeCategory: (category: Category) => Promise<void>;
+  addSection: (name: string, parentId: string | null) => Promise<void>;
+  renameSection: (section: Category, name: string) => Promise<void>;
+  removeSection: (section: Category) => Promise<void>;
   seedExamples: () => Promise<number>;
   recipeById: (id: string) => Recipe | undefined;
 }
@@ -39,7 +39,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!uid) return;
-    void ensureDefaultCategories(uid).catch(() => undefined);
+    void ensureBook(uid).catch(() => undefined);
   }, [uid, profile?.defaultsCreated]);
 
   useEffect(() => {
@@ -93,23 +93,33 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       },
       remove: (recipe) => deleteRecipe(recipe),
       setMeta: (recipeId, patch) => setRecipeMeta(currentUid, recipeId, patch),
-      async addCategory(name) {
+      async addSection(name, parentId) {
         const trimmed = name.trim();
-        if (!trimmed) throw new Error("Indiquez un nom de catégorie.");
+        if (!trimmed) throw new Error("Indiquez un nom de section.");
         if (!db) return;
-        const sortOrder = categories.reduce((max, category) => Math.max(max, category.sortOrder), 0) + 1;
-        await setDoc(doc(db, "users", currentUid, "categories", createId()), { name: trimmed, sortOrder });
+        const siblings = categories.filter((section) => section.parentId === parentId);
+        const sortOrder = siblings.reduce((max, section) => Math.max(max, section.sortOrder), 0) + 1;
+        await setDoc(doc(db, "users", currentUid, "categories", createId()), { name: trimmed, parentId, sortOrder });
       },
-      async renameCategory(category, name) {
+      async renameSection(section, name) {
         const trimmed = name.trim();
         if (!trimmed || !db) return;
-        await setDoc(doc(db, "users", currentUid, "categories", category.id), { name: trimmed, sortOrder: category.sortOrder });
-        await renameCategoryRecipes(currentUid, familyId, category.id, trimmed);
+        await setDoc(doc(db, "users", currentUid, "categories", section.id), { name: trimmed, parentId: section.parentId, sortOrder: section.sortOrder });
+        await renameCategoryRecipes(currentUid, familyId, section.id, trimmed);
       },
-      async removeCategory(category) {
+      async removeSection(section) {
         if (!db) return;
-        await clearCategoryRecipes(currentUid, familyId, category.id);
-        await deleteDoc(doc(db, "users", currentUid, "categories", category.id));
+        const parent = categories.find((item) => item.id === section.parentId) ?? null;
+        await moveCategoryRecipes(
+          currentUid,
+          familyId,
+          section.id,
+          parent ? { categoryId: parent.id, categoryName: parent.name } : { categoryId: null, categoryName: "Sans section" },
+        );
+        for (const child of categories.filter((item) => item.parentId === section.id)) {
+          await setDoc(doc(db, "users", currentUid, "categories", child.id), { name: child.name, parentId: section.parentId, sortOrder: child.sortOrder });
+        }
+        await deleteDoc(doc(db, "users", currentUid, "categories", section.id));
       },
       seedExamples: () => seedExampleRecipes(currentUid, new Set(recipes.map((recipe) => recipe.id))),
     };

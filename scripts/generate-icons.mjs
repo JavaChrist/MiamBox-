@@ -2,6 +2,15 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import sharp from "sharp";
 
+// Les fichiers de public/ sont les icônes fournies pour MiamBox.
+// Ce script ne redessine les placeholders qu'à la demande explicite.
+if (process.env.MIAMBOX_REGENERATE_PLACEHOLDERS !== "1") {
+  console.error(
+    "Refusé : npm run icons régénère les placeholders (cocotte), pas les icônes du dépôt. Relancer avec MIAMBOX_REGENERATE_PLACEHOLDERS=1 seulement pour retrouver ces placeholders.",
+  );
+  process.exit(1);
+}
+
 const pot = `
   <path d="M200 158c14-18 6-30-8-48" fill="none" stroke="#f4d78a" stroke-width="10" stroke-linecap="round"/>
   <path d="M256 146c16-20 6-34-10-52" fill="none" stroke="#f4d78a" stroke-width="10" stroke-linecap="round"/>
