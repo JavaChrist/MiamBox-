@@ -14,8 +14,9 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "check:emoji": "node scripts/check-no-emoji.mjs src api server index.html public",
+    "check:api": "node scripts/check-api-load.mjs",
     "icons": "node scripts/generate-icons.mjs",
-    "check": "npm run lint && npm run typecheck && npm run test && npm run check:emoji"
+    "check": "npm run lint && npm run typecheck && npm run test && npm run check:emoji && npm run check:api"
   },
   "dependencies": {
     "@fontsource/figtree": "^5.2.10",

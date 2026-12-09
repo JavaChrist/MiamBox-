@@ -1,7 +1,7 @@
-import { createId } from "./id";
-import { legacySectionId, SECTION_NAMES, sectionName } from "./sections";
-import { COSTS, DIFFICULTIES, KNOWN_TAGS, type Cost, type Difficulty, type Ingredient, type RecipeDraft, type Step } from "./types";
-import { fold, parseIngredientLine } from "./units";
+import { createId } from "./id.js";
+import { legacySectionId, SECTION_NAMES, sectionName } from "./sections.js";
+import { COSTS, DIFFICULTIES, KNOWN_TAGS, type Cost, type Difficulty, type Ingredient, type RecipeDraft, type Step } from "./types.js";
+import { fold, parseIngredientLine } from "./units.js";
 
 function asString(value: unknown): string {
   if (typeof value === "string") return value.trim();

@@ -1,7 +1,7 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { extractAction, importUrlAction, suggestAction } from "../api/_lib/actions";
-import { healthReport } from "../api/_lib/health";
-import { runAction } from "../api/_lib/http";
+import { extractAction, importUrlAction, suggestAction } from "../api/_lib/actions.js";
+import { healthReport } from "../api/_lib/health.js";
+import { runAction } from "../api/_lib/http.js";
 
 async function readBody(req: IncomingMessage): Promise<unknown> {
   const chunks: Buffer[] = [];

@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
-import { importUrlAction } from "./_lib/actions";
-import { runAction } from "./_lib/http";
+import { importUrlAction } from "./_lib/actions.js";
+import { runAction } from "./_lib/http.js";
 
 export default async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
   if (req.method !== "POST") {

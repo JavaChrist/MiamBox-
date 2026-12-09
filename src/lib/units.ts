@@ -1,5 +1,5 @@
-import { createId } from "./id";
-import type { Ingredient } from "./types";
+import { createId } from "./id.js";
+import type { Ingredient } from "./types.js";
 
 export function fold(value: string): string {
   return value

@@ -1,7 +1,7 @@
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
-import { extractJsonLd, looksLikeBlockedPage } from "../../src/lib/jsonld";
-import { HttpError } from "./http";
+import { extractJsonLd, looksLikeBlockedPage } from "../../src/lib/jsonld.js";
+import { HttpError } from "./http.js";
 
 export { extractJsonLd };
 

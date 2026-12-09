@@ -17,8 +17,21 @@ async function postJson<T>(path: string, body: unknown): Promise<T> {
   } catch {
     throw new AppError("L'assistant est injoignable. Vérifiez la connexion.");
   }
-  const payload = (await response.json().catch(() => ({}))) as { error?: unknown };
-  if (!response.ok) throw new AppError(messageFromServer(response, payload));
+  const text = await response.text();
+  let payload: { error?: unknown } = {};
+  let parsed = false;
+  if (text) {
+    try {
+      payload = JSON.parse(text) as { error?: unknown };
+      parsed = true;
+    } catch {
+      parsed = false;
+    }
+  }
+  if (!response.ok) {
+    if (!parsed && response.status === 500) throw new AppError("Le serveur de l'application est en panne (erreur 500).");
+    throw new AppError(messageFromServer(response, payload));
+  }
   return payload as T;
 }
 

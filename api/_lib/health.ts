@@ -1,6 +1,6 @@
-import { readEnvValue, readPrivateKey } from "../../src/lib/env-value";
-import { adminReady } from "./admin";
-import { DEFAULT_XAI_MODEL, xaiKey, xaiModel } from "./grok";
+import { readEnvValue, readPrivateKey } from "../../src/lib/env-value.js";
+import { adminReady } from "./admin.js";
+import { DEFAULT_XAI_MODEL, xaiKey, xaiModel } from "./grok.js";
 
 /** État de la configuration serveur, sans aucune valeur secrète. */
 export function healthReport(): {
