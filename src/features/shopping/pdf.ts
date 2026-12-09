@@ -6,7 +6,7 @@ function pdfSafe(value: string): string {
   return value.replace(/œ/g, "oe").replace(/Œ/g, "Oe").replace(/[’‘]/g, "'").replace(/[–—]/g, "-");
 }
 
-export function downloadShoppingPdf(title: string, items: ShoppingItem[]): void {
+export function createShoppingPdf(title: string, items: ShoppingItem[]): jsPDF {
   const doc = new jsPDF({ unit: "mm", format: "a4" });
   let y = 18;
   doc.setFont("helvetica", "bold");
@@ -29,5 +29,9 @@ export function downloadShoppingPdf(title: string, items: ShoppingItem[]): void 
     doc.text(pdfSafe(`${mark}  ${amount ? `${amount} ` : ""}${item.name}`), 14, y);
     y += 8;
   }
-  doc.save("liste-de-courses.pdf");
+  return doc;
+}
+
+export function downloadShoppingPdf(title: string, items: ShoppingItem[]): void {
+  createShoppingPdf(title, items).save("liste-de-courses.pdf");
 }

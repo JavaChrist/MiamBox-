@@ -1,4 +1,4 @@
-import { ChefHat, Clock, Coins, Heart, LayoutGrid, List, Minus, Pencil, Plus, Share2, Trash2 } from "lucide-react";
+import { ChefHat, Clock, Coins, Heart, LayoutGrid, List, Minus, Pencil, Plus, Printer, Share2, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { formatAmount, formatDuration, formatPeople } from "@/lib/format";
@@ -13,7 +13,9 @@ import { Stars } from "@/ui/Stars";
 import { input } from "@/ui/styles";
 import { useModal } from "@/ui/modal/ModalProvider";
 import { useTitle } from "@/ui/useTitle";
+import { deliverPdf, prefersFileShare } from "@/lib/deliver-pdf";
 import { useAddToMenu } from "./useAddToMenu";
+import { buildRecipePdf } from "./recipe-pdf";
 
 function ingredientCaption(name: string): string {
   const trimmed = name.trim();
@@ -230,6 +232,21 @@ export function RecipeDetail() {
       </section>
 
       <div className="no-print flex flex-wrap gap-2">
+        <Button
+          type="button"
+          variant="secondary"
+          onClick={() =>
+            void run(async () => {
+              const doc = await buildRecipePdf(recipe, noteValue);
+              const filename = `${recipe.title.replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "").slice(0, 60) || "recette"}.pdf`;
+              if (prefersFileShare()) await deliverPdf(doc, filename);
+              else doc.save(filename);
+            })
+          }
+        >
+          <Printer aria-hidden className="size-4" />
+          Imprimer
+        </Button>
         {canEdit && (
           <ButtonLink to={`/recettes/${recipe.id}/modifier`} variant="secondary">
             <Pencil aria-hidden className="size-4" />

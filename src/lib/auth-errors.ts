@@ -108,15 +108,23 @@ export function storageNotReady(error: unknown): boolean {
   return text.includes("bucket does not exist") || text.includes("specified bucket");
 }
 
+function storageTrace(error: unknown): string {
+  const code = firebaseCode(error) || "sans-code";
+  const status = typeof error === "object" && error && "status" in error ? Number((error as { status: unknown }).status) : 0;
+  const server = typeof error === "object" && error && "serverResponse" in error ? String((error as { serverResponse: unknown }).serverResponse ?? "").replace(/\s+/g, " ").slice(0, 160) : "";
+  return [code, status ? `HTTP ${status}` : "", server].filter(Boolean).join(" · ");
+}
+
 export function storagePhotoMessage(error: unknown): string {
   const code = firebaseCode(error).replace(/^storage\//, "");
   const lead = "La photo n'a pas pu être envoyée.";
+  const trace = `Code : ${storageTrace(error)}.`;
   if (code === "unauthorized" || code === "unauthorized-app") {
-    return `${lead} Firebase Storage a refusé l'envoi. Activez Storage (Get Started) et déployez storage.rules.`;
+    return `${lead} Firebase Storage a refusé l'envoi (storage/${code}). ${trace}`;
   }
-  if (code === "quota-exceeded") return `${lead} L'espace photo Firebase est plein.`;
-  if (code === "retry-limit-exceeded" || code === "canceled") return `${lead} L'envoi a été interrompu. Réessayez.`;
-  if (code === "unauthenticated") return `${lead} Connectez-vous pour envoyer une photo.`;
+  if (code === "quota-exceeded") return `${lead} L'espace photo Firebase est plein. ${trace}`;
+  if (code === "retry-limit-exceeded" || code === "canceled") return `${lead} L'envoi a été interrompu. Réessayez. ${trace}`;
+  if (code === "unauthenticated") return `${lead} Connectez-vous pour envoyer une photo. ${trace}`;
   if (
     code === "bucket-not-found" ||
     code === "project-not-found" ||
@@ -126,11 +134,11 @@ export function storagePhotoMessage(error: unknown): string {
     code === "object-not-found" ||
     storageNotReady(error)
   ) {
-    return `${lead} ${STORAGE_NOT_READY_MESSAGE}`;
+    return `${lead} ${STORAGE_NOT_READY_MESSAGE} ${trace}`;
   }
-  if (code) return `${lead} (storage/${code}).`;
-  if (error instanceof Error && error.name === "AppError") return `${lead} ${error.message}`;
-  return `${lead} Réessayez, ou enregistrez la recette sans la photo.`;
+  if (code) return `${lead} (storage/${code}). ${trace}`;
+  if (error instanceof Error && error.name === "AppError") return `${lead} ${error.message} ${trace}`;
+  return `${lead} Réessayez, ou enregistrez la recette sans la photo. ${trace}`;
 }
 
 /** Interprète la réponse REST de accounts:signInWithPassword, sans ouvrir de session. */

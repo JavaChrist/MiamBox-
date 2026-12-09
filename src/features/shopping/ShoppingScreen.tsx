@@ -12,7 +12,8 @@ import { Page } from "@/ui/Page";
 import { input } from "@/ui/styles";
 import { useModal } from "@/ui/modal/ModalProvider";
 import { useTitle } from "@/ui/useTitle";
-import { downloadShoppingPdf } from "./pdf";
+import { deliverPdf, prefersFileShare } from "@/lib/deliver-pdf";
+import { createShoppingPdf, downloadShoppingPdf } from "./pdf";
 
 export function ShoppingScreen() {
   useTitle("Courses");
@@ -52,7 +53,17 @@ export function ShoppingScreen() {
           <FileDown aria-hidden className="size-5" />
           PDF
         </Button>
-        <Button type="button" variant="secondary" onClick={() => window.print()}>
+        <Button
+          type="button"
+          variant="secondary"
+          onClick={() => {
+            if (!prefersFileShare()) {
+              window.print();
+              return;
+            }
+            void deliverPdf(createShoppingPdf(plans.shopping.label || "Liste de courses", plans.shopping.items), "liste-de-courses.pdf").catch((error: unknown) => modal.error(error));
+          }}
+        >
           <Printer aria-hidden className="size-5" />
           Imprimer
         </Button>

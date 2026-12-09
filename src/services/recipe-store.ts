@@ -1,6 +1,6 @@
 import { deleteObject, getDownloadURL, ref, uploadBytes } from "firebase/storage";
 import { collection, deleteDoc, doc, getDocs, setDoc, writeBatch, type DocumentData } from "firebase/firestore";
-import { storageNotReady, storagePhotoMessage } from "@/lib/auth-errors";
+import { storagePhotoMessage } from "@/lib/auth-errors";
 import { createId } from "@/lib/id";
 import { compressImage } from "@/lib/image";
 import { SEED_RECIPES } from "@/lib/seed";
@@ -48,8 +48,9 @@ function recipeRef(ownerId: string, familyId: string | null, shared: boolean, id
   return doc(db, "users", ownerId, "recipes", id);
 }
 
-function photoPathFor(ownerId: string, familyId: string | null, shared: boolean, id: string): string {
-  return shared && familyId ? `families/${familyId}/photos/${id}.jpg` : `users/${ownerId}/photos/${id}.jpg`;
+/** La photo reste dans l'espace de l'auteur. Le lien de téléchargement est recopié sur la recette partagée. */
+function photoPathFor(ownerId: string, id: string): string {
+  return `users/${ownerId}/photos/${id}.jpg`;
 }
 
 async function uploadPhoto(path: string, blob: Blob): Promise<string> {
@@ -97,20 +98,11 @@ export async function saveRecipe(uid: string, familyId: string | null, existing:
 
   try {
     if (input.photoFile) {
+      if (!isOwner) throw new AppError("Seul l'auteur peut changer la photo d'une recette partagée.");
       const blob = await fileToJpeg(input.photoFile);
-      const path = photoPathFor(ownerId, targetFamily, wantsShared, id);
+      const path = photoPathFor(ownerId, id);
       photoUrl = await uploadPhoto(path, blob);
       if (photoPath && photoPath !== path) await removePhoto(photoPath);
-      photoPath = path;
-    } else if (existing && existing.shared !== wantsShared && photoUrl && photoPath) {
-      if (typeof navigator !== "undefined" && navigator.onLine === false) {
-        throw new AppError("Déplacer la photo nécessite une connexion.");
-      }
-      const response = await fetch(photoUrl);
-      if (!response.ok) throw new AppError("La photo actuelle n'a pas pu être relue.");
-      const path = photoPathFor(ownerId, targetFamily, wantsShared, id);
-      photoUrl = await uploadPhoto(path, await response.blob());
-      await removePhoto(photoPath);
       photoPath = path;
     }
   } catch (error) {
@@ -235,21 +227,10 @@ export async function moveOwnedFamilyRecipesToPrivate(uid: string, familyId: str
   for (const item of shared.docs) {
     const data = item.data();
     if (data.ownerId !== uid) continue;
-    let photoUrl = data.photoUrl ? String(data.photoUrl) : null;
-    let photoPath = data.photoPath ? String(data.photoPath) : null;
-    if (photoUrl && photoPath) {
-      try {
-        const response = await fetch(photoUrl);
-        if (response.ok) {
-          const path = photoPathFor(uid, null, false, item.id);
-          photoUrl = await uploadPhoto(path, await response.blob());
-          await removePhoto(photoPath);
-          photoPath = path;
-        }
-      } catch (error) {
-        if (!storageNotReady(error)) throw error;
-        console.error("Photo non déplacée, Storage indisponible", error);
-      }
+    const photoUrl = data.photoUrl ? String(data.photoUrl) : null;
+    const photoPath = data.photoPath ? String(data.photoPath) : null;
+    if (photoPath && !photoPath.startsWith(`users/${uid}/`)) {
+      console.error("Photo laissée à son emplacement d'origine", photoPath);
     }
     await setDoc(doc(db, "users", uid, "recipes", item.id), {
       ...data,
