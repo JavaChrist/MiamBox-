@@ -1,3 +1,4 @@
+import { readEnvValue } from "../../src/lib/env-value";
 import { HttpError } from "./http";
 
 const SYSTEM = `Tu structures des recettes de cuisine familiales en français.
@@ -25,41 +26,74 @@ Règles :
 - tags uniquement parmi : végétarien, végan, sans gluten, sans lactose, gluten, lactose, œufs, arachides, fruits à coque, soja, poisson, crustacés, céleri, moutarde, sésame, sulfites, lupin, mollusques.
 - notes : seulement une ambiguïté utile, sinon chaîne vide.`;
 
+export const DEFAULT_XAI_MODEL = "grok-4.7";
+
+export function xaiModel(): string {
+  return readEnvValue(process.env.XAI_MODEL) || DEFAULT_XAI_MODEL;
+}
+
+export function xaiKey(): string {
+  return readEnvValue(process.env.XAI_API_KEY);
+}
+
+function parseModelJson(content: string): unknown {
+  const trimmed = content.replace(/^```json\s*/i, "").replace(/```$/i, "").trim();
+  return JSON.parse(trimmed) as unknown;
+}
+
+async function callModel(key: string, model: string, user: string, responseFormat: boolean): Promise<Response> {
+  return fetch("https://api.x.ai/v1/chat/completions", {
+    method: "POST",
+    headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
+    body: JSON.stringify({
+      model,
+      temperature: 0.2,
+      ...(responseFormat ? { response_format: { type: "json_object" } } : {}),
+      messages: [
+        { role: "system", content: SYSTEM },
+        { role: "user", content: user.slice(0, 20000) },
+      ],
+    }),
+    signal: AbortSignal.timeout(18000),
+  });
+}
+
 export async function askRecipe(user: string): Promise<unknown> {
-  const key = process.env.XAI_API_KEY;
-  if (!key) throw new HttpError(503, "L'assistant culinaire n'est pas configuré (XAI_API_KEY).");
-  const model = process.env.XAI_MODEL || "grok-4.7";
+  const key = xaiKey();
+  if (!key) throw new HttpError(503, "Clé xAI manquante sur le serveur.");
+  const model = xaiModel();
   let response: Response;
   try {
-    response = await fetch("https://api.x.ai/v1/chat/completions", {
-      method: "POST",
-      headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
-      body: JSON.stringify({
-        model,
-        temperature: 0.2,
-        response_format: { type: "json_object" },
-        messages: [
-          { role: "system", content: SYSTEM },
-          { role: "user", content: user.slice(0, 20000) },
-        ],
-      }),
-      signal: AbortSignal.timeout(28000),
-    });
-  } catch {
-    throw new HttpError(502, "L'assistant n'a pas répondu à temps.");
+    response = await callModel(key, model, user, true);
+  } catch (error) {
+    console.error("Appel xAI interrompu", model, error);
+    throw new HttpError(504, "Délai dépassé.");
+  }
+  if (response.status === 400) {
+    const detail = await response.text();
+    console.error("xAI a refusé le format JSON", model, response.status, detail.slice(0, 500));
+    try {
+      response = await callModel(key, model, user, false);
+    } catch (error) {
+      console.error("Second appel xAI interrompu", model, error);
+      throw new HttpError(504, "Délai dépassé.");
+    }
   }
   if (!response.ok) {
-    if (response.status === 401 || response.status === 403) throw new HttpError(502, "La clé XAI_API_KEY a été refusée.");
-    if (response.status === 404) throw new HttpError(502, "Modèle introuvable. Vérifiez XAI_MODEL.");
+    const detail = await response.text().catch(() => "");
+    console.error("Réponse xAI en erreur", model, response.status, detail.slice(0, 500));
+    if (response.status === 401 || response.status === 403) throw new HttpError(502, "La clé xAI a été refusée.");
+    if (response.status === 404) throw new HttpError(502, "Modèle xAI introuvable. Vérifiez XAI_MODEL.");
     if (response.status === 429) throw new HttpError(429, "L'assistant est saturé. Réessayez dans un instant.");
-    throw new HttpError(502, "L'assistant n'a pas pu répondre.");
+    throw new HttpError(502, `L'assistant a renvoyé une erreur (${response.status}).`);
   }
   const payload = (await response.json()) as { choices?: { message?: { content?: string } }[] };
   const content = payload.choices?.[0]?.message?.content;
   if (!content) throw new HttpError(502, "L'assistant n'a renvoyé aucun texte.");
   try {
-    return JSON.parse(content.replace(/^```json\s*/i, "").replace(/```$/i, "").trim()) as unknown;
-  } catch {
+    return parseModelJson(content);
+  } catch (error) {
+    console.error("JSON du modèle illisible", error);
     throw new HttpError(502, "L'assistant n'a pas renvoyé une recette lisible.");
   }
 }

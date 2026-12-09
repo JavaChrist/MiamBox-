@@ -1,6 +1,7 @@
 import { Download, LogOut } from "lucide-react";
 import { collection, getDocs } from "firebase/firestore";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { DiagnosticPanel } from "@/features/account/DiagnosticPanel";
 import { useAuth } from "@/services/auth";
 import { requireDb } from "@/services/firebase";
 import { useLibrary } from "@/services/library";
@@ -18,8 +19,14 @@ export function AccountScreen() {
   const library = useLibrary();
   const plans = usePlans();
   const modal = useModal();
-  const [name, setName] = useState(auth.profile?.displayName ?? "");
+  const [name, setName] = useState("");
+  const [edited, setEdited] = useState(false);
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (edited) return;
+    setName(auth.profile?.displayName || auth.user?.displayName || "");
+  }, [auth.profile?.displayName, auth.user?.displayName, edited]);
 
   const run = async (action: () => Promise<void>) => {
     setBusy(true);
@@ -61,14 +68,18 @@ export function AccountScreen() {
         className="flex flex-col gap-3 rounded-3xl border border-line bg-surface p-5"
         onSubmit={(event) => {
           event.preventDefault();
-          void run(() => auth.updateDisplayName(name));
+          void run(async () => {
+            await auth.updateDisplayName(name);
+            setEdited(false);
+            await modal.success({ title: "Nom enregistré", body: "Ce nom apparaît dans le livre et dans la famille." });
+          });
         }}
       >
         <Field label="Nom affiché">
-          <input className={input} value={name} onChange={(event) => setName(event.target.value)} />
+          <input className={input} value={name} maxLength={79} onChange={(event) => { setEdited(true); setName(event.target.value); }} />
         </Field>
         <Button type="submit" variant="secondary" disabled={busy} className="self-start">
-          Enregistrer
+          Enregistrer le nom
         </Button>
       </form>
       <section className="flex flex-col gap-3 rounded-3xl border border-line bg-surface p-5">
@@ -93,6 +104,7 @@ export function AccountScreen() {
           </Button>
         </div>
       </section>
+      <DiagnosticPanel />
       <Button
         type="button"
         variant="secondary"

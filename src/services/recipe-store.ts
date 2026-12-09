@@ -1,5 +1,6 @@
 import { deleteObject, getDownloadURL, ref, uploadBytes } from "firebase/storage";
 import { collection, deleteDoc, doc, getDocs, setDoc, writeBatch, type DocumentData } from "firebase/firestore";
+import { storageNotReady, STORAGE_NOT_READY_MESSAGE } from "@/lib/auth-errors";
 import { createId } from "@/lib/id";
 import { compressImage } from "@/lib/image";
 import { SEED_RECIPES } from "@/lib/seed";
@@ -7,6 +8,11 @@ import type { Cost, Difficulty, Ingredient, Recipe, RecipeMeta, Step } from "@/l
 import { AppError } from "./errors";
 import { requireBucket, requireDb } from "./firebase";
 import { recipeToData } from "./mappers";
+
+export interface RecipeSaveResult {
+  id: string;
+  photoNotice: string | null;
+}
 
 export interface RecipeSave {
   id?: string;
@@ -60,7 +66,7 @@ async function fileToJpeg(file: File): Promise<Blob> {
   return compressImage(file);
 }
 
-export async function saveRecipe(uid: string, familyId: string | null, existing: Recipe | null, meta: RecipeMeta | null, input: RecipeSave): Promise<string> {
+export async function saveRecipe(uid: string, familyId: string | null, existing: Recipe | null, meta: RecipeMeta | null, input: RecipeSave): Promise<RecipeSaveResult> {
   const title = input.title.trim();
   if (!title) throw new AppError("Donnez un titre à la recette.");
   if (!input.ingredients.some((item) => item.name.trim())) throw new AppError("Ajoutez au moins un ingrédient.");
@@ -78,24 +84,38 @@ export async function saveRecipe(uid: string, familyId: string | null, existing:
 
   let photoUrl = input.removePhoto ? null : existing?.photoUrl ?? null;
   let photoPath = input.removePhoto ? null : existing?.photoPath ?? null;
+  let photoNotice: string | null = null;
+  const keepPreviousPhoto = () => {
+    photoNotice = `${STORAGE_NOT_READY_MESSAGE} La recette est enregistrée sans la nouvelle photo.`;
+    if (!input.removePhoto) {
+      photoUrl = existing?.photoUrl ?? null;
+      photoPath = existing?.photoPath ?? null;
+    }
+  };
   if (input.removePhoto && existing?.photoPath) await removePhoto(existing.photoPath);
 
-  if (input.photoFile) {
-    const blob = await fileToJpeg(input.photoFile);
-    const path = photoPathFor(ownerId, targetFamily, wantsShared, id);
-    photoUrl = await uploadPhoto(path, blob);
-    if (photoPath && photoPath !== path) await removePhoto(photoPath);
-    photoPath = path;
-  } else if (existing && existing.shared !== wantsShared && photoUrl && photoPath) {
-    if (typeof navigator !== "undefined" && navigator.onLine === false) {
-      throw new AppError("Déplacer la photo nécessite une connexion.");
+  try {
+    if (input.photoFile) {
+      const blob = await fileToJpeg(input.photoFile);
+      const path = photoPathFor(ownerId, targetFamily, wantsShared, id);
+      photoUrl = await uploadPhoto(path, blob);
+      if (photoPath && photoPath !== path) await removePhoto(photoPath);
+      photoPath = path;
+    } else if (existing && existing.shared !== wantsShared && photoUrl && photoPath) {
+      if (typeof navigator !== "undefined" && navigator.onLine === false) {
+        throw new AppError("Déplacer la photo nécessite une connexion.");
+      }
+      const response = await fetch(photoUrl);
+      if (!response.ok) throw new AppError("La photo actuelle n'a pas pu être relue.");
+      const path = photoPathFor(ownerId, targetFamily, wantsShared, id);
+      photoUrl = await uploadPhoto(path, await response.blob());
+      await removePhoto(photoPath);
+      photoPath = path;
     }
-    const response = await fetch(photoUrl);
-    if (!response.ok) throw new AppError("La photo actuelle n'a pas pu être relue.");
-    const path = photoPathFor(ownerId, targetFamily, wantsShared, id);
-    photoUrl = await uploadPhoto(path, await response.blob());
-    await removePhoto(photoPath);
-    photoPath = path;
+  } catch (error) {
+    if (!storageNotReady(error)) throw error;
+    console.error("Photo non envoyée, Storage indisponible", error);
+    keepPreviousPhoto();
   }
 
   const data = recipeToData({
@@ -133,7 +153,7 @@ export async function saveRecipe(uid: string, familyId: string | null, existing:
   if (notes !== (meta?.notes ?? "")) {
     await setDoc(doc(requireDb(), "users", uid, "meta", id), { notes }, { merge: true });
   }
-  return id;
+  return { id, photoNotice };
 }
 
 export async function deleteRecipe(recipe: Recipe): Promise<void> {
@@ -217,12 +237,17 @@ export async function moveOwnedFamilyRecipesToPrivate(uid: string, familyId: str
     let photoUrl = data.photoUrl ? String(data.photoUrl) : null;
     let photoPath = data.photoPath ? String(data.photoPath) : null;
     if (photoUrl && photoPath) {
-      const response = await fetch(photoUrl);
-      if (response.ok) {
-        const path = photoPathFor(uid, null, false, item.id);
-        photoUrl = await uploadPhoto(path, await response.blob());
-        await removePhoto(photoPath);
-        photoPath = path;
+      try {
+        const response = await fetch(photoUrl);
+        if (response.ok) {
+          const path = photoPathFor(uid, null, false, item.id);
+          photoUrl = await uploadPhoto(path, await response.blob());
+          await removePhoto(photoPath);
+          photoPath = path;
+        }
+      } catch (error) {
+        if (!storageNotReady(error)) throw error;
+        console.error("Photo non déplacée, Storage indisponible", error);
       }
     }
     await setDoc(doc(db, "users", uid, "recipes", item.id), {

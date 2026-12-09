@@ -14,13 +14,15 @@ import {
   type User,
 } from "firebase/auth";
 import { GoogleAuthProvider, OAuthProvider } from "firebase/auth";
-import { doc, onSnapshot, updateDoc } from "firebase/firestore";
+import { doc, getDoc, onSnapshot } from "firebase/firestore";
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { describeFirebaseError, firebaseCode, type SignInMethod } from "@/lib/auth-errors";
 import type { UserProfile } from "@/lib/types";
 import { AppError, errorMessage } from "./errors";
 import { auth as firebaseAuth, db, firebaseReady, requireAuth, requireDb } from "./firebase";
 import { profileFrom } from "./mappers";
-import { ensureUser } from "./profile";
+import { ensureUser, saveDisplayName } from "./profile";
+import { reportStoreStatus } from "./store-status";
 
 interface AuthValue {
   configured: boolean;
@@ -47,18 +49,52 @@ export function needsEmailVerification(user: User | null): boolean {
 
 const AuthContext = createContext<AuthValue | null>(null);
 
-async function providerSignIn(provider: AuthProvider): Promise<void> {
+const METHOD_KEY = "miambox-auth-method";
+const POPUP_FALLBACK = new Set(["auth/popup-blocked", "auth/operation-not-supported-in-this-environment", "auth/web-storage-unsupported", "auth/internal-error"]);
+
+function rememberMethod(method: SignInMethod): void {
+  try {
+    sessionStorage.setItem(METHOD_KEY, method);
+  } catch {
+    /* navigation privée */
+  }
+}
+
+function rememberedMethod(): SignInMethod | undefined {
+  try {
+    const value = sessionStorage.getItem(METHOD_KEY);
+    if (value === "email" || value === "google" || value === "apple") return value;
+  } catch {
+    /* navigation privée */
+  }
+  return undefined;
+}
+
+function installedApp(): boolean {
+  const nav = navigator as Navigator & { standalone?: boolean };
+  return nav.standalone === true || window.matchMedia("(display-mode: standalone)").matches;
+}
+
+async function providerSignIn(provider: AuthProvider, method: SignInMethod): Promise<void> {
   const auth = requireAuth();
+  rememberMethod(method);
+  if (installedApp()) {
+    await signInWithRedirect(auth, provider);
+    return;
+  }
   try {
     await signInWithPopup(auth, provider);
   } catch (error) {
-    const code = typeof error === "object" && error && "code" in error ? String((error as { code: string }).code) : "";
-    if (code === "auth/popup-blocked" || code === "auth/operation-not-supported-in-this-environment") {
+    if (POPUP_FALLBACK.has(firebaseCode(error))) {
       await signInWithRedirect(auth, provider);
       return;
     }
     throw error;
   }
+}
+
+function raise(error: unknown, method?: SignInMethod): never {
+  throw new AppError(error instanceof AppError ? error.message : describeFirebaseError(error, method));
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -73,14 +109,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let active = true;
     void getRedirectResult(firebaseAuth)
       .catch((error: unknown) => {
-        if (active) setBootError(errorMessage(error));
+        if (active) setBootError(errorMessage(error, rememberedMethod()));
       })
       .finally(() => {
         if (!active || !firebaseAuth) return;
         unsubscribe = onAuthStateChanged(firebaseAuth, (next) => {
           void (async () => {
             try {
-              if (next) await ensureUser(next);
+              if (next) {
+                await ensureUser(next);
+                const snap = await getDoc(doc(requireDb(), "users", next.uid));
+                if (active) setProfile(profileFrom(snap.data()));
+              }
               if (!active) return;
               setUser(next);
               setBootError(null);
@@ -105,7 +145,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setProfile(null);
       return;
     }
-    return onSnapshot(doc(db, "users", user.uid), (snap) => setProfile(profileFrom(snap.data())));
+    return onSnapshot(
+      doc(db, "users", user.uid),
+      (snap) => {
+        reportStoreStatus(null);
+        setProfile(profileFrom(snap.data()));
+      },
+      (error) => reportStoreStatus(error),
+    );
   }, [user]);
 
   const value = useMemo<AuthValue>(
@@ -116,12 +163,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       profile,
       bootError,
       async signInEmail(email, password) {
-        await signInWithEmailAndPassword(requireAuth(), email.trim().toLowerCase(), password);
+        try {
+          await signInWithEmailAndPassword(requireAuth(), email.trim().toLowerCase(), password);
+        } catch (error) {
+          raise(error, "email");
+        }
       },
       async signUpEmail(email, password) {
         if (password.length < 8) throw new AppError("Le mot de passe doit contenir au moins 8 caractères.");
-        const credential = await createUserWithEmailAndPassword(requireAuth(), email.trim().toLowerCase(), password);
-        await sendEmailVerification(credential.user);
+        try {
+          const credential = await createUserWithEmailAndPassword(requireAuth(), email.trim().toLowerCase(), password);
+          await sendEmailVerification(credential.user);
+        } catch (error) {
+          raise(error, "email");
+        }
       },
       async sendVerification() {
         const current = requireAuth().currentUser;
@@ -142,17 +197,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       async signInGoogle() {
         const provider = new GoogleAuthProvider();
         provider.setCustomParameters({ prompt: "select_account" });
-        await providerSignIn(provider);
+        try {
+          await providerSignIn(provider, "google");
+        } catch (error) {
+          raise(error, "google");
+        }
       },
       async signInApple() {
         const provider = new OAuthProvider("apple.com");
         provider.addScope("email");
         provider.addScope("name");
-        await providerSignIn(provider);
+        try {
+          await providerSignIn(provider, "apple");
+        } catch (error) {
+          raise(error, "apple");
+        }
       },
       async resetPassword(email) {
         if (!email.trim()) throw new AppError("Indiquez votre adresse électronique.");
-        await sendPasswordResetEmail(requireAuth(), email.trim().toLowerCase());
+        try {
+          await sendPasswordResetEmail(requireAuth(), email.trim().toLowerCase());
+        } catch (error) {
+          raise(error, "email");
+        }
       },
       async signOutUser() {
         await signOut(requireAuth());
@@ -160,10 +227,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       async updateDisplayName(name) {
         const current = requireAuth().currentUser;
         if (!current) throw new AppError("Connectez-vous pour continuer.");
-        const displayName = name.trim();
-        if (!displayName) throw new AppError("Le nom ne peut pas être vide.");
-        await updateProfile(current, { displayName });
-        await updateDoc(doc(requireDb(), "users", current.uid), { displayName });
+        const displayName = await saveDisplayName(current, name);
+        try {
+          await updateProfile(current, { displayName });
+        } catch (error) {
+          throw new AppError(`Le nom est enregistré dans le livre. Le profil Auth n'a pas suivi : ${describeFirebaseError(error)}`);
+        }
+        const snap = await getDoc(doc(requireDb(), "users", current.uid));
+        setProfile(profileFrom(snap.data()));
+        setUser(requireAuth().currentUser);
       },
     }),
     [bootError, profile, ready, user],

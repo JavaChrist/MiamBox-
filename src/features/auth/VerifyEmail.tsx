@@ -2,7 +2,8 @@ import { MailCheck } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/services/auth";
 import { Button } from "@/ui/Button";
-import { card, textLink } from "@/ui/styles";
+import { Field } from "@/ui/Field";
+import { card, input, textLink } from "@/ui/styles";
 import { useModal } from "@/ui/modal/ModalProvider";
 import { useTitle } from "@/ui/useTitle";
 
@@ -17,6 +18,7 @@ export function VerifyEmail() {
   const [now, setNow] = useState(() => Date.now());
   const cooldown = Math.max(0, Math.ceil((cooldownUntil - now) / 1000));
   const email = auth.user?.email ?? "";
+  const [name, setName] = useState(auth.profile?.displayName || auth.user?.displayName || "");
 
   useEffect(() => {
     if (cooldownUntil <= Date.now()) return;
@@ -40,9 +42,27 @@ export function VerifyEmail() {
       <section className={card}>
         <MailCheck aria-hidden className="size-10 text-gold" />
         <h1 className="font-display text-3xl font-semibold">Confirmez votre adresse</h1>
+        {auth.bootError && <p className="rounded-2xl bg-gold-soft p-4 text-sm">{auth.bootError}</p>}
         <p className="text-ink-soft">
-          Un lien a été envoyé à {email || "votre adresse"}. Tant qu'il n'est pas ouvert, personne ne peut utiliser cette adresse pour rejoindre une famille.
+          Un lien a été envoyé à {email || "votre adresse"}. Tant qu'il n'est pas ouvert, le livre reste fermé. Un compte créé dans la console Firebase n'est pas confirmé tant que la case E-mail vérifié n'est pas cochée.
         </p>
+        <form
+          className="flex flex-col gap-3"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void run(async () => {
+              await auth.updateDisplayName(name);
+              await modal.success({ title: "Nom enregistré", body: "Il sera visible dès l'ouverture du livre." });
+            });
+          }}
+        >
+          <Field label="Votre nom">
+            <input className={input} value={name} maxLength={79} onChange={(event) => setName(event.target.value)} />
+          </Field>
+          <Button type="submit" variant="secondary" disabled={busy}>
+            Enregistrer le nom
+          </Button>
+        </form>
         <Button type="button" disabled={busy} onClick={() => void run(() => auth.confirmVerification())}>
           J'ai confirmé
         </Button>

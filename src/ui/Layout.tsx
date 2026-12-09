@@ -2,7 +2,9 @@ import { BookOpen, CalendarDays, CircleUser, CloudOff, Menu, Monitor, Moon, Refr
 import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router";
 import { WelcomeSeed } from "@/features/recipes/WelcomeSeed";
+import { useAuth } from "@/services/auth";
 import { useFamily } from "@/services/family";
+import { subscribeStoreStatus } from "@/services/store-status";
 import { useTheme } from "./ThemeProvider";
 
 const LINKS: { to: string; label: string; icon: LucideIcon }[] = [
@@ -36,7 +38,10 @@ function useOnline(): boolean {
 
 export function Layout() {
   const { setting, cycle } = useTheme();
+  const auth = useAuth();
   const online = useOnline();
+  const [storeIssue, setStoreIssue] = useState<string | null>(null);
+  useEffect(() => subscribeStoreStatus(setStoreIssue), []);
   const { incoming } = useFamily();
   const location = useLocation();
   const [open, setOpen] = useState(false);
@@ -69,6 +74,15 @@ export function Layout() {
         <p className="no-print flex items-center justify-center gap-2 bg-gold-soft px-4 py-2 text-sm text-ink">
           <CloudOff aria-hidden className="size-4" />
           Hors ligne : les recettes déjà ouvertes restent disponibles.
+        </p>
+      )}
+      {auth.bootError && (
+        <p className="no-print px-4 py-2 text-center text-sm text-ink bg-gold-soft">{auth.bootError}</p>
+      )}
+      {online && storeIssue && (
+        <p className="no-print flex items-center justify-center gap-2 bg-gold-soft px-4 py-2 text-center text-sm text-ink">
+          <CloudOff aria-hidden className="size-4 shrink-0" />
+          {storeIssue}
         </p>
       )}
       <Outlet />

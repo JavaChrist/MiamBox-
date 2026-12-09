@@ -5,6 +5,13 @@ import { extractJsonLd, fetchPublicPage, htmlToText } from "./page";
 import { requireUser } from "./user";
 
 function asRecord(body: unknown): Record<string, unknown> {
+  if (typeof body === "string") {
+    try {
+      return asRecord(JSON.parse(body) as unknown);
+    } catch {
+      return {};
+    }
+  }
   return body && typeof body === "object" ? (body as Record<string, unknown>) : {};
 }
 

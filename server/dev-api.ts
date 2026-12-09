@@ -1,5 +1,6 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { extractAction, importUrlAction, suggestAction } from "../api/_lib/actions";
+import { healthReport } from "../api/_lib/health";
 import { runAction } from "../api/_lib/http";
 
 async function readBody(req: IncomingMessage): Promise<unknown> {
@@ -17,6 +18,12 @@ async function readBody(req: IncomingMessage): Promise<unknown> {
 export async function handleDevApi(req: IncomingMessage, res: ServerResponse): Promise<void> {
   const url = new URL(req.url ?? "/", "http://localhost");
   const authorization = req.headers.authorization;
+  if (req.method === "GET" && url.pathname === "/api/health") {
+    res.statusCode = 200;
+    res.setHeader("content-type", "application/json");
+    res.end(JSON.stringify(healthReport()));
+    return;
+  }
   if (req.method !== "POST") {
     res.statusCode = 405;
     res.setHeader("content-type", "application/json");

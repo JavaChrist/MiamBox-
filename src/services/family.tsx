@@ -7,6 +7,7 @@ import { AppError } from "./errors";
 import { db, requireDb } from "./firebase";
 import { familyFrom, invitationFrom, memberFrom } from "./mappers";
 import { deleteRemainingFamilyRecipes, moveOwnedFamilyRecipesToPrivate } from "./recipe-store";
+import { reportStoreStatus } from "./store-status";
 
 interface FamilyValue {
   family: Family | null;
@@ -51,20 +52,27 @@ export function FamilyProvider({ children }: { children: ReactNode }) {
     const familyRef = doc(database, "families", familyId);
     const stopFamily = onSnapshot(
       familyRef,
-      (snap) => setFamily(snap.exists() ? familyFrom(snap.id, snap.data()) : null),
+      (snap) => {
+        reportStoreStatus(null);
+        setFamily(snap.exists() ? familyFrom(snap.id, snap.data()) : null);
+      },
       (error) => {
         if (error.code === "permission-denied") {
           setFamily(null);
           void updateDoc(doc(database, "users", uid), { familyId: null }).catch(() => undefined);
+          return;
         }
+        reportStoreStatus(error);
       },
     );
     const stopMembers = onSnapshot(collection(database, "families", familyId, "members"), (snap) => {
+      reportStoreStatus(null);
       setMembers(snap.docs.map((item) => memberFrom(item.id, item.data())));
-    });
+    }, (error) => reportStoreStatus(error));
     const stopInvites = onSnapshot(collection(database, "families", familyId, "invites"), (snap) => {
+      reportStoreStatus(null);
       setInvites(snap.docs.map((item) => invitationFrom(item.data())).filter((item) => item.status === "pending"));
-    });
+    }, (error) => reportStoreStatus(error));
     return () => {
       stopFamily();
       stopMembers();
@@ -79,8 +87,9 @@ export function FamilyProvider({ children }: { children: ReactNode }) {
     }
     const database = db;
     return onSnapshot(collection(database, "mailInvites", email, "items"), (snap) => {
+      reportStoreStatus(null);
       setIncoming(snap.docs.map((item) => invitationFrom(item.data())).filter((item) => item.status === "pending"));
-    });
+    }, (error) => reportStoreStatus(error));
   }, [email]);
 
   const value = useMemo<FamilyValue>(() => {

@@ -117,7 +117,7 @@ export function RecipeDetail() {
                   confirmLabel: next ? "Partager" : "Retirer",
                 });
                 if (!confirmed) return;
-                await library.save({
+                const saved = await library.save({
                   id: recipe.id,
                   title: recipe.title,
                   categoryId: recipe.categoryId,
@@ -136,6 +136,7 @@ export function RecipeDetail() {
                   removePhoto: false,
                   notes: meta.notes,
                 });
+                if (saved.photoNotice) await modal.info({ title: "Photo non envoyée", body: saved.photoNotice });
               })
             }
           >

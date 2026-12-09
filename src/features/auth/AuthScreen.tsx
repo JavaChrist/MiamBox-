@@ -1,5 +1,6 @@
 import { Eye, EyeOff, LogIn, UserPlus } from "lucide-react";
 import { useState, type FormEvent } from "react";
+import { DiagnosticPanel } from "@/features/account/DiagnosticPanel";
 import { useAuth } from "@/services/auth";
 import { Button } from "@/ui/Button";
 import { card, input, secondaryButton, textLink } from "@/ui/styles";
@@ -92,6 +93,7 @@ export function AuthScreen() {
           </button>
         </div>
       </section>
+      <DiagnosticPanel />
     </main>
   );
 }

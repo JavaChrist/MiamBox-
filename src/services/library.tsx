@@ -7,14 +7,15 @@ import { useAuth } from "./auth";
 import { db } from "./firebase";
 import { categoryFrom, metaFrom, recipeFrom } from "./mappers";
 import { ensureBook } from "./profile";
-import { deleteRecipe, moveCategoryRecipes, renameCategoryRecipes, saveRecipe, seedExampleRecipes, setRecipeMeta, type RecipeSave } from "./recipe-store";
+import { reportStoreStatus } from "./store-status";
+import { deleteRecipe, moveCategoryRecipes, renameCategoryRecipes, saveRecipe, seedExampleRecipes, setRecipeMeta, type RecipeSave, type RecipeSaveResult } from "./recipe-store";
 
 interface LibraryValue {
   loading: boolean;
   recipes: Recipe[];
   categories: Category[];
   meta: Record<string, RecipeMeta>;
-  save: (input: RecipeSave) => Promise<string>;
+  save: (input: RecipeSave) => Promise<RecipeSaveResult>;
   remove: (recipe: Recipe) => Promise<void>;
   setMeta: (recipeId: string, patch: Partial<RecipeMeta>) => Promise<void>;
   addSection: (name: string, parentId: string | null) => Promise<void>;
@@ -45,18 +46,25 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!db || !uid) return;
     const unsubs: Unsubscribe[] = [];
+    const fail = (error: unknown) => {
+      reportStoreStatus(error);
+      setLoading(false);
+    };
     unsubs.push(onSnapshot(collection(db, "users", uid, "recipes"), (snap) => {
+      reportStoreStatus(null);
       setOwn(snap.docs.map((item) => recipeFrom(item.id, item.data())));
       setLoading(false);
-    }));
+    }, fail));
     unsubs.push(onSnapshot(collection(db, "users", uid, "categories"), (snap) => {
+      reportStoreStatus(null);
       setCategories(snap.docs.map((item) => categoryFrom(item.id, item.data())).sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name, "fr")));
-    }));
+    }, fail));
     unsubs.push(onSnapshot(collection(db, "users", uid, "meta"), (snap) => {
+      reportStoreStatus(null);
       const next: Record<string, RecipeMeta> = {};
       for (const item of snap.docs) next[item.id] = metaFrom(item.data());
       setMetaState(next);
-    }));
+    }, fail));
     return () => unsubs.forEach((stop) => stop());
   }, [uid]);
 
@@ -65,9 +73,14 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       setShared([]);
       return;
     }
-    return onSnapshot(collection(db, "families", familyId, "recipes"), (snap) => {
-      setShared(snap.docs.map((item) => recipeFrom(item.id, item.data())));
-    });
+    return onSnapshot(
+      collection(db, "families", familyId, "recipes"),
+      (snap) => {
+        reportStoreStatus(null);
+        setShared(snap.docs.map((item) => recipeFrom(item.id, item.data())));
+      },
+      (error) => reportStoreStatus(error),
+    );
   }, [familyId]);
 
   const recipes = useMemo(() => {
