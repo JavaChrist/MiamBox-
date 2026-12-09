@@ -1,4 +1,4 @@
-import { FileDown, House, Printer, RotateCcw, Trash2 } from "lucide-react";
+import { ChevronDown, ChevronRight, FileDown, House, Printer, RotateCcw, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { formatDay } from "@/lib/dates";
 import { mondayOf } from "@/lib/dates";
@@ -20,6 +20,7 @@ export function ShoppingScreen() {
   const { recipes } = useLibrary();
   const plans = usePlans();
   const [name, setName] = useState("");
+  const [homeOpen, setHomeOpen] = useState(false);
   const [quantity, setQuantity] = useState("");
   const [unit, setUnit] = useState("");
   const shown = visibleItems(plans.shopping.items).sort((a, b) => Number(a.checked) - Number(b.checked) || a.name.localeCompare(b.name, "fr"));
@@ -80,19 +81,26 @@ export function ShoppingScreen() {
         </ul>
       )}
       {atHome.length > 0 && (
-        <section className="no-print flex flex-col gap-2">
-          <h2 className="font-display text-xl">Déjà à la maison</h2>
-          <ul className="flex flex-col gap-2">
-            {atHome.map((item) => (
-              <li key={item.id} className="flex items-center justify-between gap-3 rounded-2xl bg-abyss px-3 py-2 text-ink-soft">
-                <span>{item.name}</span>
-                <button type="button" className="inline-flex min-h-11 items-center gap-1 rounded-xl px-2 text-sm" onClick={() => void plans.markAtHome(item.id, false)}>
-                  <RotateCcw aria-hidden className="size-4" />
-                  Remettre
-                </button>
-              </li>
-            ))}
-          </ul>
+        <section className="no-print rounded-2xl border border-line bg-abyss px-3 py-2">
+          <button type="button" className="flex min-h-11 w-full items-center gap-2 py-1 text-left font-semibold" aria-expanded={homeOpen} onClick={() => setHomeOpen((open) => !open)}>
+            {homeOpen ? <ChevronDown aria-hidden className="size-4" /> : <ChevronRight aria-hidden className="size-4" />}
+            Déjà à la maison ({atHome.length})
+          </button>
+          {homeOpen && (
+            <ul className="flex flex-col gap-2 pb-2">
+              {atHome.map((item) => (
+                <li key={item.id} className="flex items-center justify-between gap-3 rounded-2xl px-3 py-2 text-ink-soft">
+                  <span>
+                    <strong className="font-semibold">{formatAmount(item.quantity, item.unit)}</strong> {item.name}
+                  </span>
+                  <button type="button" className="inline-flex min-h-11 items-center gap-1 rounded-xl px-2 text-sm" onClick={() => void plans.markAtHome(item.id, false)}>
+                    <RotateCcw aria-hidden className="size-4" />
+                    Remettre
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
       )}
       <form

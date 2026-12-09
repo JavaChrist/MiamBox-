@@ -131,6 +131,7 @@ export function RecipeDetail() {
                   difficulty: recipe.difficulty,
                   cost: recipe.cost,
                   tags: recipe.tags,
+                  meals: recipe.meals,
                   shared: next,
                   photoFile: null,
                   removePhoto: false,

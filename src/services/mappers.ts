@@ -1,5 +1,5 @@
 import type { DocumentData } from "firebase/firestore";
-import type { Category, Cost, Difficulty, Family, FamilyMember, Ingredient, Invitation, MenuState, Recipe, RecipeMeta, ShoppingState, Step, UserProfile, WeekState } from "@/lib/types";
+import type { Category, Cost, Difficulty, Family, FamilyMember, Ingredient, Invitation, MealId, MenuState, Recipe, RecipeMeta, ShoppingState, Step, UserProfile, WeekState } from "@/lib/types";
 import { COSTS, DIFFICULTIES } from "@/lib/types";
 import { EMPTY_MENU, EMPTY_SHOPPING, MENU_ROLES, MEALS } from "@/lib/types";
 
@@ -62,6 +62,7 @@ export function recipeFrom(id: string, data: DocumentData): Recipe {
     difficulty: asDifficulty(data.difficulty),
     cost: asCost(data.cost),
     tags: Array.isArray(data.tags) ? data.tags.map((tag) => String(tag)).filter(Boolean) : [],
+    meals: Array.isArray(data.meals) ? data.meals.filter((item): item is MealId => MEALS.some((meal) => meal.id === item)) : [],
     createdAt: Number(data.createdAt ?? 0),
     updatedAt: Number(data.updatedAt ?? 0),
   };

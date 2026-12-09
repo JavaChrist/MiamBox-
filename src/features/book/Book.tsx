@@ -68,6 +68,7 @@ export function Book() {
   return (
     <main className="book-shell">
       <div className="book-tabs book-tabs-top" role="tablist" aria-label="Sections">
+        <Tab label="Couverture" active={false} onClick={() => navigate("/")} />
         {roots.map((item) => (
           <Tab key={item.id} active={item.id === root?.id} label={item.name} onClick={() => navigate(`/livre/${item.id}`)} />
         ))}
@@ -121,6 +122,7 @@ export function Book() {
           </Link>
         </article>
         <div className="book-tabs book-tabs-side" role="tablist" aria-label="Sections">
+          <Tab label="Couverture" active={false} onClick={() => navigate("/")} side />
           {roots.map((item) => (
             <Tab key={item.id} active={item.id === root?.id} label={item.name} onClick={() => navigate(`/livre/${item.id}`)} side />
           ))}

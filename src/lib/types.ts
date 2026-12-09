@@ -77,6 +77,7 @@ export interface Recipe {
   difficulty: Difficulty | null;
   cost: Cost | null;
   tags: string[];
+  meals: MealId[];
   createdAt: number;
   updatedAt: number;
 }
@@ -184,6 +185,7 @@ export interface RecipeDraft {
   ingredients: Ingredient[];
   steps: Step[];
   tags: string[];
+  meals: MealId[];
   notes: string;
 }
 

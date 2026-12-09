@@ -53,7 +53,7 @@ export function MenuScreen() {
               <label className="flex flex-col gap-1 text-sm font-semibold">
                 Rôle
                 <select
-                  className="min-h-12 rounded-xl border border-line bg-abyss px-3 font-normal"
+                  className="field-select min-h-12 rounded-xl border border-line bg-abyss px-3 pr-12 font-normal"
                   value={entry.role}
                   onChange={(event) => void plans.setMenuRole(entry.recipe.id, event.target.value as MenuRole)}
                 >

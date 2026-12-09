@@ -25,6 +25,7 @@ function recipe(partial: Partial<Recipe> & Pick<Recipe, "id" | "title">): Recipe
     difficulty: null,
     cost: null,
     tags: [],
+    meals: [],
     createdAt: 0,
     updatedAt: 0,
     ...partial,

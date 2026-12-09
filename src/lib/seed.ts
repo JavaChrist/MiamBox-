@@ -16,6 +16,7 @@ export const SEED_RECIPES: SeedRecipe[] = [
     prepMinutes: 20,
     cookMinutes: 50,
     tags: ["végétarien"],
+    meals: ["dejeuner", "diner"],
     notes: "Une soupe de semaine, meilleure encore le lendemain.",
     ingredients: [
       { id: "so-1", quantity: 800, unit: "g", name: "oignons jaunes" },
@@ -45,6 +46,7 @@ export const SEED_RECIPES: SeedRecipe[] = [
     prepMinutes: 15,
     cookMinutes: 70,
     tags: ["sans gluten"],
+    meals: ["dejeuner", "diner"],
     notes: "Le jus du plat sert de sauce, allongé d'un peu d'eau chaude si besoin.",
     ingredients: [
       { id: "pt-1", quantity: 1.4, unit: "kg", name: "poulet entier" },
@@ -72,6 +74,7 @@ export const SEED_RECIPES: SeedRecipe[] = [
     prepMinutes: 30,
     cookMinutes: 45,
     tags: ["végétarien", "végan", "sans gluten", "sans lactose"],
+    meals: ["dejeuner", "diner"],
     notes: "Encore meilleure tiède, avec du riz ou des œufs au plat.",
     ingredients: [
       { id: "ra-1", quantity: 2, unit: "pièce", name: "aubergines" },
@@ -101,6 +104,7 @@ export const SEED_RECIPES: SeedRecipe[] = [
     prepMinutes: 30,
     cookMinutes: 40,
     tags: ["végétarien"],
+    meals: ["gouter"],
     notes: "La pâte repose au frais pendant que les pommes sont émincées.",
     ingredients: [
       { id: "tp-1", quantity: 250, unit: "g", name: "farine" },
@@ -130,6 +134,7 @@ export const SEED_RECIPES: SeedRecipe[] = [
     prepMinutes: 25,
     cookMinutes: 0,
     tags: ["végétarien", "sans gluten"],
+    meals: ["gouter"],
     notes: "Le repos au frais est indispensable, il n'y a pas de minuteur : comptez au moins trois heures.",
     ingredients: [
       { id: "mo-1", quantity: 200, unit: "g", name: "chocolat noir" },
@@ -155,6 +160,7 @@ export const SEED_RECIPES: SeedRecipe[] = [
     prepMinutes: 15,
     cookMinutes: 8,
     tags: ["végétarien"],
+    meals: ["dejeuner", "diner"],
     notes: "Toasté au four, le fromage doit être chaud mais pas coulant dans l'assiette.",
     ingredients: [
       { id: "cc-1", quantity: 150, unit: "g", name: "mâche ou salade" },

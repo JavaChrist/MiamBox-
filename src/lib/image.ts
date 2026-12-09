@@ -20,7 +20,7 @@ export async function compressImage(file: File): Promise<Blob> {
     const context = canvas.getContext("2d");
     if (!context) throw new AppError("Impossible de préparer la photo.");
     context.drawImage(bitmap, 0, 0, width, height);
-    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.82));
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.8));
     if (!blob) throw new AppError("Impossible de compresser la photo.");
     return blob;
   } finally {
