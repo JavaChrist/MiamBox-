@@ -2,7 +2,7 @@ import { Heart, Plus, SlidersHorizontal } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { formatDuration } from "@/lib/format";
-import { childrenOf, descendantIds, rootsOf } from "@/lib/sections";
+import { childrenOf, descendantIds, isKnownSection, rootsOf } from "@/lib/sections";
 import { ALLERGEN_TAGS, DIET_TAGS } from "@/lib/types";
 import { fold } from "@/lib/units";
 import { metaOf, useLibrary } from "@/services/library";
@@ -46,7 +46,7 @@ export function Book() {
     return library.recipes
       .filter((recipe) => {
         if (loose) {
-          if (recipe.categoryId) return false;
+          if (isKnownSection(library.categories, recipe.categoryId)) return false;
         } else if (scopeIds && !(recipe.categoryId && scopeIds.has(recipe.categoryId))) return false;
         if (scope === "mine" && recipe.shared) return false;
         if (scope === "family" && !recipe.shared) return false;
@@ -56,10 +56,10 @@ export function Book() {
         return fold([recipe.title, ...recipe.ingredients.map((item) => item.name)].join(" ")).includes(needle);
       })
       .sort((a, b) => a.title.localeCompare(b.title, "fr"));
-  }, [favorites, library.meta, library.recipes, loose, query, scope, scopeIds, tag]);
+  }, [favorites, library.categories, library.meta, library.recipes, loose, query, scope, scopeIds, tag]);
 
   const filtersOn = Boolean(query || tag || favorites || scope !== "all" || wholeBook);
-  const hasLoose = library.recipes.some((recipe) => !recipe.categoryId);
+  const hasLoose = library.recipes.some((recipe) => !isKnownSection(library.categories, recipe.categoryId));
 
   if (library.loading) {
     return <main className="px-6 py-16 text-ink-soft">Ouverture du livre…</main>;
@@ -124,6 +124,7 @@ export function Book() {
           {roots.map((item) => (
             <Tab key={item.id} active={item.id === root?.id} label={item.name} onClick={() => navigate(`/livre/${item.id}`)} side />
           ))}
+          {hasLoose && <Tab active={loose} label="Autres" onClick={() => navigate("/livre/sans-section")} side />}
         </div>
       </div>
       {filtersOpen && (

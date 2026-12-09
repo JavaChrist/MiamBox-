@@ -85,3 +85,22 @@ export function descendantIds(sections: Category[], id: string): string[] {
 function byOrder(a: Category, b: Category): number {
   return a.sortOrder - b.sortOrder || a.name.localeCompare(b.name, "fr");
 }
+
+export function isKnownSection(sections: Category[], id: string | null): boolean {
+  return Boolean(id && sections.some((section) => section.id === id));
+}
+
+/** Toutes les sections, y compris au-delà du premier niveau, avec leur filiation. */
+export function sectionOptions(sections: Category[]): { id: string; label: string }[] {
+  const options: { id: string; label: string }[] = [];
+  const walk = (parentId: string | null, prefix: string[]) => {
+    const nodes = parentId ? childrenOf(sections, parentId) : rootsOf(sections);
+    for (const node of nodes) {
+      const path = [...prefix, node.name];
+      options.push({ id: node.id, label: path.join(" · ") });
+      walk(node.id, path);
+    }
+  };
+  walk(null, []);
+  return options;
+}

@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router";
 import { createId } from "@/lib/id";
 import { clearDraft, normalizeDraft, readDraft } from "@/lib/recipe-draft";
-import { childrenOf, rootsOf } from "@/lib/sections";
+import { sectionOptions } from "@/lib/sections";
 import { ALLERGEN_TAGS, COSTS, DIET_TAGS, DIFFICULTIES, UNIT_SUGGESTIONS, type Cost, type Difficulty, type Ingredient, type RecipeDraft, type Step } from "@/lib/types";
 import { fold } from "@/lib/units";
 import { useAuth } from "@/services/auth";
@@ -211,15 +211,10 @@ export function RecipeForm() {
           <Field label="Section">
             <select className={input} value={categoryId} onChange={(event) => chooseCategory(event.target.value)}>
               <option value="">Sans section</option>
-              {rootsOf(library.categories).map((root) => (
-                <optgroup key={root.id} label={root.name}>
-                  <option value={root.id}>{root.name}</option>
-                  {childrenOf(library.categories, root.id).map((child) => (
-                    <option key={child.id} value={child.id}>
-                      {child.name}
-                    </option>
-                  ))}
-                </optgroup>
+              {sectionOptions(library.categories).map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.label}
+                </option>
               ))}
             </select>
           </Field>

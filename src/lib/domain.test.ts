@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { formatAmount, formatDuration, formatNumber } from "./format";
+import { isKnownSection, sectionOptions } from "./sections";
 import { menuTotals, scaledLines, type PlannedRecipe } from "./menu";
 import { jsonLdToDraft, parseIsoDuration } from "./recipe-draft";
 import { buildShoppingList } from "./shopping";
-import type { Recipe } from "./types";
+import type { Category, Recipe } from "./types";
 import { mergeIngredients, nameKey, parseIngredientLine } from "./units";
 
 function recipe(partial: Partial<Recipe> & Pick<Recipe, "id" | "title">): Recipe {
@@ -129,6 +130,21 @@ describe("menu et courses", () => {
     );
     expect(next.items.find((item) => item.name === "beurre")?.atHome).toBe(true);
     expect(next.items.find((item) => item.name === "farine")?.atHome).toBe(false);
+  });
+});
+
+describe("sections", () => {
+  const tree: Category[] = [
+    { id: "plats", name: "Plats", parentId: null, sortOrder: 0 },
+    { id: "viande", name: "Viande", parentId: "plats", sortOrder: 0 },
+    { id: "gibier", name: "Gibier", parentId: "viande", sortOrder: 0 },
+  ];
+
+  it("liste les sections profondes avec leur filiation", () => {
+    expect(sectionOptions(tree).map((option) => option.label)).toEqual(["Plats", "Plats · Viande", "Plats · Viande · Gibier"]);
+    expect(isKnownSection(tree, "gibier")).toBe(true);
+    expect(isKnownSection(tree, "section-d-un-autre")).toBe(false);
+    expect(isKnownSection(tree, null)).toBe(false);
   });
 });
 
