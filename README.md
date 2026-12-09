@@ -19,7 +19,7 @@ Rien n'est enregistré avant une relecture.
 - **Adresse.** La page est lue par le serveur. S'il y a un JSON-LD `schema.org/Recipe` (comme sur Marmiton), il est utilisé tel quel. Sinon l'assistant en tire une recette.
 - **Texte collé.** On peut joindre une photo (`image/*`, y compris HEIC). Elle est réduite comme sur la fiche, puis enregistrée dans `users/{uid}/photos/{id}.jpg`. Une image collée depuis le presse-papiers est acceptée. Après l'enregistrement, **Importer une autre recette** vide le formulaire pour enchaîner.
 - **Fichier.** `.txt` ou PDF. Le PDF est lu sur l'appareil : seul le texte part vers l'assistant.
-- **Raccourci iPhone.** Depuis Notes, Partager, **Envoyer à MiamBox**. Le mode d'emploi est dans Compte et dans `docs/raccourci-iphone.md`. Le jeton ne s'affiche qu'une fois. Seule son empreinte est gardée.
+- **Raccourci iPhone.** Depuis Notes, Partager, **Envoyer à MiamBox**. Le mode d'emploi est dans Compte et dans [docs/raccourci-iphone.md](docs/raccourci-iphone.md). Le jeton ne s'affiche qu'une fois. Seule son empreinte est gardée.
 
 ## Au quotidien
 
