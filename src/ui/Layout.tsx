@@ -9,6 +9,7 @@ import { subscribeStoreStatus } from "@/services/store-status";
 import { useTheme } from "./ThemeProvider";
 
 const LINKS: { to: string; label: string; icon: LucideIcon }[] = [
+  { to: "/", label: "Couverture", icon: BookOpen },
   { to: "/livre", label: "Le livre", icon: BookOpen },
   { to: "/importer", label: "Importer", icon: Upload },
   { to: "/frigo", label: "Frigo", icon: Refrigerator },
@@ -54,8 +55,10 @@ export function Layout() {
   }, [location.pathname]);
 
   return (
-    <div className="min-h-dvh">
-      <header className={`no-print z-30 flex items-center justify-between px-3 ${cover ? "absolute inset-x-0 top-0 bg-transparent" : "sticky top-0 border-b border-line bg-deep"}`}>
+    <div className="min-h-dvh pb-[env(safe-area-inset-bottom)]">
+      <header
+        className={`no-print z-30 flex items-center justify-between px-3 pt-[env(safe-area-inset-top)] pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] ${cover ? "absolute inset-x-0 top-0 bg-transparent" : "sticky top-0 border-b border-line bg-deep"}`}
+      >
         <button
           type="button"
           className="flex size-11 items-center justify-center rounded-full text-ink-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-gold"
@@ -65,7 +68,7 @@ export function Layout() {
           <Menu aria-hidden className="size-5" />
         </button>
         {!cover && (
-          <NavLink to="/" className="font-display text-lg font-semibold focus-visible:outline-2 focus-visible:outline-gold">
+          <NavLink to="/" aria-label="Couverture" className="font-display text-lg font-semibold focus-visible:outline-2 focus-visible:outline-gold">
             MiamBox
           </NavLink>
         )}

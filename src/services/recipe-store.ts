@@ -1,13 +1,20 @@
 import { deleteObject, getDownloadURL, ref, uploadBytes } from "firebase/storage";
 import { collection, deleteDoc, doc, getDocs, setDoc, writeBatch, type DocumentData } from "firebase/firestore";
-import { storageNotReady, STORAGE_NOT_READY_MESSAGE } from "@/lib/auth-errors";
+import { storageNotReady, storagePhotoMessage } from "@/lib/auth-errors";
 import { createId } from "@/lib/id";
 import { compressImage } from "@/lib/image";
 import { SEED_RECIPES } from "@/lib/seed";
-import type { Cost, Difficulty, Ingredient, Recipe, RecipeMeta, Step } from "@/lib/types";
+import type { Cost, Difficulty, Ingredient, MealId, Recipe, RecipeMeta, Step } from "@/lib/types";
 import { AppError } from "./errors";
 import { requireBucket, requireDb } from "./firebase";
 import { recipeToData } from "./mappers";
+
+export class PhotoUploadError extends AppError {
+  constructor(message: string) {
+    super(message);
+    this.name = "PhotoUploadError";
+  }
+}
 
 export interface RecipeSaveResult {
   id: string;
@@ -28,6 +35,7 @@ export interface RecipeSave {
   difficulty: Difficulty | null;
   cost: Cost | null;
   tags: string[];
+  meals: MealId[];
   shared: boolean;
   photoFile: File | null;
   removePhoto: boolean;
@@ -84,14 +92,7 @@ export async function saveRecipe(uid: string, familyId: string | null, existing:
 
   let photoUrl = input.removePhoto ? null : existing?.photoUrl ?? null;
   let photoPath = input.removePhoto ? null : existing?.photoPath ?? null;
-  let photoNotice: string | null = null;
-  const keepPreviousPhoto = () => {
-    photoNotice = `${STORAGE_NOT_READY_MESSAGE} La recette est enregistrée sans la nouvelle photo.`;
-    if (!input.removePhoto) {
-      photoUrl = existing?.photoUrl ?? null;
-      photoPath = existing?.photoPath ?? null;
-    }
-  };
+  const photoNotice: string | null = null;
   if (input.removePhoto && existing?.photoPath) await removePhoto(existing.photoPath);
 
   try {
@@ -113,9 +114,8 @@ export async function saveRecipe(uid: string, familyId: string | null, existing:
       photoPath = path;
     }
   } catch (error) {
-    if (!storageNotReady(error)) throw error;
-    console.error("Photo non envoyée, Storage indisponible", error);
-    keepPreviousPhoto();
+    console.error("Photo non envoyée", error);
+    throw new PhotoUploadError(storagePhotoMessage(error));
   }
 
   const data = recipeToData({
@@ -140,6 +140,7 @@ export async function saveRecipe(uid: string, familyId: string | null, existing:
     difficulty: input.difficulty,
     cost: input.cost,
     tags: [...new Set(input.tags.map((tag) => tag.trim()).filter(Boolean))].slice(0, 12),
+    meals: input.meals,
     createdAt: existing?.createdAt ?? now,
     updatedAt: now,
   });

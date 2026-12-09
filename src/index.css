@@ -70,6 +70,19 @@ body {
   font-family: var(--font-sans);
 }
 
+select.field-select {
+  appearance: none;
+  padding-right: 2.75rem;
+  background-image: linear-gradient(45deg, transparent 50%, var(--ink-soft) 50%), linear-gradient(135deg, var(--ink-soft) 50%, transparent 50%);
+  background-position:
+    calc(100% - 1.35rem) 55%,
+    calc(100% - 0.95rem) 55%;
+  background-size:
+    0.42rem 0.42rem,
+    0.42rem 0.42rem;
+  background-repeat: no-repeat;
+}
+
 ::selection {
   background: #e0b44c;
   color: #061530;

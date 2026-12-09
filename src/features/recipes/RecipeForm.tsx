@@ -4,7 +4,7 @@ import { useLocation, useNavigate, useParams } from "react-router";
 import { createId } from "@/lib/id";
 import { clearDraft, normalizeDraft, readDraft } from "@/lib/recipe-draft";
 import { sectionOptions } from "@/lib/sections";
-import { ALLERGEN_TAGS, COSTS, DIET_TAGS, DIFFICULTIES, UNIT_SUGGESTIONS, type Cost, type Difficulty, type Ingredient, type RecipeDraft, type Step } from "@/lib/types";
+import { ALLERGEN_TAGS, COSTS, DIET_TAGS, DIFFICULTIES, MEALS, UNIT_SUGGESTIONS, type Cost, type Difficulty, type Ingredient, type MealId, type RecipeDraft, type Step } from "@/lib/types";
 import { fold } from "@/lib/units";
 import { useAuth } from "@/services/auth";
 import { useFamily } from "@/services/family";
@@ -12,7 +12,8 @@ import { metaOf, useLibrary } from "@/services/library";
 import { Button } from "@/ui/Button";
 import { Field } from "@/ui/Field";
 import { Page } from "@/ui/Page";
-import { iconButton, input } from "@/ui/styles";
+import { iconButton, input, selectField } from "@/ui/styles";
+import { PhotoUploadError } from "@/services/recipe-store";
 import { useModal } from "@/ui/modal/ModalProvider";
 import { useTitle } from "@/ui/useTitle";
 
@@ -61,6 +62,7 @@ export function RecipeForm() {
   const [ingredients, setIngredients] = useState<Ingredient[]>(initialDraft?.ingredients.length ? initialDraft.ingredients : [blankIngredient()]);
   const [steps, setSteps] = useState<Step[]>(initialDraft?.steps.length ? initialDraft.steps : [blankStep()]);
   const [tags, setTags] = useState<string[]>(initialDraft?.tags ?? []);
+  const [meals, setMeals] = useState<MealId[]>(initialDraft?.meals ?? []);
   const [customTag, setCustomTag] = useState("");
   const [notes, setNotes] = useState(initialDraft?.notes ?? "");
   const [shared, setShared] = useState(false);
@@ -87,6 +89,7 @@ export function RecipeForm() {
     setIngredients(existing.ingredients.length ? existing.ingredients : [blankIngredient()]);
     setSteps(existing.steps.length ? existing.steps : [blankStep()]);
     setTags(existing.tags);
+    setMeals(existing.meals ?? []);
     setNotes(metaOf(library.meta, existing.id).notes);
     setShared(existing.shared);
     setPreview(existing.photoUrl);
@@ -140,21 +143,22 @@ export function RecipeForm() {
 
   const save = async () => {
     setBusy(true);
-    try {
-      const draft = normalizeDraft({
-        title,
-        categoryName,
-        servings: Number(servings),
-        prepMinutes: prep,
-        cookMinutes: cook,
-        restMinutes: rest,
-        difficulty,
-        cost,
-        ingredients,
-        steps,
-        tags,
-        notes,
-      });
+    const draft = normalizeDraft({
+      title,
+      categoryName,
+      servings: Number(servings),
+      prepMinutes: prep,
+      cookMinutes: cook,
+      restMinutes: rest,
+      difficulty,
+      cost,
+      ingredients,
+      steps,
+      tags,
+      meals,
+      notes,
+    });
+    const persist = async (file: File | null) => {
       const saved = await library.save({
         id: existing?.id,
         title: draft.title === "Recette importée" && !title.trim() ? "" : title.trim(),
@@ -169,16 +173,35 @@ export function RecipeForm() {
         difficulty,
         cost,
         tags,
+        meals,
         shared: isAuthor ? shared && Boolean(family.family) : Boolean(existing?.shared),
-        photoFile,
-        removePhoto,
+        photoFile: file,
+        removePhoto: file ? removePhoto : false,
         notes,
       });
       clearDraft();
-      if (saved.photoNotice) await modal.info({ title: "Photo non envoyée", body: saved.photoNotice });
       navigate(`/recettes/${saved.id}`);
+    };
+    try {
+      await persist(photoFile);
     } catch (error) {
-      await modal.error(error);
+      if (error instanceof PhotoUploadError) {
+        const without = await modal.confirm({
+          title: "Photo non envoyée",
+          body: `${error.message} Enregistrer la recette sans la photo ?`,
+          confirmLabel: "Enregistrer sans la photo",
+          cancelLabel: "Revenir au formulaire",
+        });
+        if (without) {
+          try {
+            await persist(null);
+          } catch (again) {
+            await modal.error(again);
+          }
+        }
+      } else {
+        await modal.error(error);
+      }
     } finally {
       setBusy(false);
     }
@@ -210,7 +233,7 @@ export function RecipeForm() {
             <input className={input} required value={title} onChange={(event) => setTitle(event.target.value)} />
           </Field>
           <Field label="Section">
-            <select className={input} value={categoryId} onChange={(event) => chooseCategory(event.target.value)}>
+            <select className={selectField} value={categoryId} onChange={(event) => chooseCategory(event.target.value)}>
               <option value="">Sans section</option>
               {sectionOptions(library.categories).map((option) => (
                 <option key={option.id} value={option.id}>
@@ -233,7 +256,7 @@ export function RecipeForm() {
               <input className={input} inputMode="numeric" value={rest} onChange={(event) => setRest(event.target.value)} />
             </Field>
             <Field label="Difficulté">
-              <select className={input} value={difficulty} onChange={(event) => setDifficulty(event.target.value as Difficulty)}>
+              <select className={selectField} value={difficulty} onChange={(event) => setDifficulty(event.target.value as Difficulty)}>
                 {DIFFICULTIES.map((item) => (
                   <option key={item.id} value={item.id}>
                     {item.label}
@@ -242,7 +265,7 @@ export function RecipeForm() {
               </select>
             </Field>
             <Field label="Coût">
-              <select className={input} value={cost} onChange={(event) => setCost(event.target.value as Cost)}>
+              <select className={selectField} value={cost} onChange={(event) => setCost(event.target.value as Cost)}>
                 {COSTS.map((item) => (
                   <option key={item.id} value={item.id}>
                     {item.label}
@@ -263,7 +286,7 @@ export function RecipeForm() {
               <input
                 className="sr-only"
                 type="file"
-                accept="image/*"
+                accept="image/*,.heic,.heif"
                 capture="environment"
                 onChange={(event) => {
                   const file = event.target.files?.[0] ?? null;
@@ -278,7 +301,7 @@ export function RecipeForm() {
               <input
                 className="sr-only"
                 type="file"
-                accept="image/*"
+                accept="image/*,.heic,.heif"
                 onChange={(event) => {
                   const file = event.target.files?.[0] ?? null;
                   setPhotoFile(file);
@@ -387,6 +410,27 @@ export function RecipeForm() {
               </li>
             ))}
           </ol>
+        </section>
+
+        <section className="flex flex-col gap-3 rounded-3xl border border-line bg-surface p-5">
+          <h2 className="font-display text-2xl">Repas</h2>
+          <p className="text-sm text-ink-soft">Sert à proposer la recette au bon moment de la semaine. Un plat peut convenir au déjeuner et au dîner.</p>
+          <div className="flex flex-wrap gap-2">
+            {MEALS.map((meal) => {
+              const active = meals.includes(meal.id);
+              return (
+                <button
+                  key={meal.id}
+                  type="button"
+                  aria-pressed={active}
+                  className={active ? "rounded-full bg-gold-solid px-3 py-2 text-sm font-semibold text-on-gold" : "rounded-full border border-line px-3 py-2 text-sm"}
+                  onClick={() => setMeals((current) => (current.includes(meal.id) ? current.filter((item) => item !== meal.id) : [...current, meal.id]))}
+                >
+                  {meal.label}
+                </button>
+              );
+            })}
+          </div>
         </section>
 
         <section className="flex flex-col gap-3 rounded-3xl border border-line bg-surface p-5">

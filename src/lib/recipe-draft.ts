@@ -1,5 +1,6 @@
 import { createId } from "./id.js";
 import { legacySectionId, SECTION_NAMES, sectionName } from "./sections.js";
+import { normalizeMeals } from "./meals.js";
 import { COSTS, DIFFICULTIES, KNOWN_TAGS, type Cost, type Difficulty, type Ingredient, type RecipeDraft, type Step } from "./types.js";
 import { fold, parseIngredientLine } from "./units.js";
 
@@ -117,6 +118,7 @@ export function normalizeDraft(input: unknown): RecipeDraft {
     ingredients,
     steps,
     tags: normalizeTags(source.tags),
+    meals: normalizeMeals(source.meals),
     notes: asString(source.notes).slice(0, 1000),
   };
 }

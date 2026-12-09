@@ -4,6 +4,7 @@ import { useNavigate } from "react-router";
 import { formatDay, formatShortDay, weekDays } from "@/lib/dates";
 import { formatPeople } from "@/lib/format";
 import { plannedFromWeek, scaledLines } from "@/lib/menu";
+import { recipeMatchesMeal } from "@/lib/meals";
 import { MEALS, type MealId, type Recipe } from "@/lib/types";
 import { fold } from "@/lib/units";
 import { useLibrary } from "@/services/library";
@@ -19,7 +20,7 @@ export function PlannerScreen() {
   useTitle("Semaine");
   const navigate = useNavigate();
   const modal = useModal();
-  const { recipes } = useLibrary();
+  const { recipes, categories } = useLibrary();
   const plans = usePlans();
   const [picker, setPicker] = useState<{ date: string; meal: MealId } | null>(null);
   const days = weekDays(plans.weekStart);
@@ -101,6 +102,8 @@ export function PlannerScreen() {
       {picker && (
         <RecipePicker
           recipes={recipes}
+          categories={categories}
+          meal={picker.meal}
           title={`${formatShortDay(picker.date)} · ${MEALS.find((meal) => meal.id === picker.meal)?.label ?? ""}`}
           onClose={() => setPicker(null)}
           onPick={(recipeId) => {
@@ -113,14 +116,35 @@ export function PlannerScreen() {
   );
 }
 
-function RecipePicker({ title, recipes, onClose, onPick }: { title: string; recipes: Recipe[]; onClose: () => void; onPick: (id: string) => void }) {
+function RecipePicker({
+  title,
+  recipes,
+  categories,
+  meal,
+  onClose,
+  onPick,
+}: {
+  title: string;
+  recipes: Recipe[];
+  categories: ReturnType<typeof useLibrary>["categories"];
+  meal: MealId;
+  onClose: () => void;
+  onPick: (id: string) => void;
+}) {
   const [query, setQuery] = useState("");
-  const visible = recipes.filter((recipe) => fold(recipe.title).includes(fold(query))).slice(0, 40);
+  const [showAll, setShowAll] = useState(false);
+  const visible = recipes
+    .filter((recipe) => recipeMatchesMeal(recipe, categories, meal, showAll) && fold(recipe.title).includes(fold(query)))
+    .slice(0, 40);
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-[var(--overlay)] p-4 sm:items-center" onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-label={title} className="flex max-h-[80dvh] w-full max-w-md flex-col gap-3 rounded-2xl border border-line bg-surface p-5 text-ink" onClick={(event) => event.stopPropagation()}>
         <h2 className="font-display text-2xl">{title}</h2>
         <input className={input} value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Rechercher une recette" />
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" className="size-5 accent-[var(--gold)]" checked={showAll} onChange={(event) => setShowAll(event.target.checked)} />
+          Afficher toutes les recettes
+        </label>
         <ul className="flex max-h-80 flex-col gap-2 overflow-auto">
           {visible.map((recipe) => (
             <li key={recipe.id}>
@@ -129,7 +153,7 @@ function RecipePicker({ title, recipes, onClose, onPick }: { title: string; reci
               </button>
             </li>
           ))}
-          {visible.length === 0 && <li className="text-ink-soft">Aucune recette.</li>}
+          {visible.length === 0 && <li className="text-ink-soft">{showAll ? "Aucune recette." : "Aucune recette pour ce repas. Cochez « Afficher toutes les recettes » pour tout voir."}</li>}
         </ul>
         <Button type="button" variant="secondary" onClick={onClose}>
           Fermer

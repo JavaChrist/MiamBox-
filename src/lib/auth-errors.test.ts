@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { describeFirebaseError, domainAllowed, interpretPasswordProbe, storageNotReady, STORAGE_NOT_READY_MESSAGE } from "./auth-errors";
+import { describeFirebaseError, domainAllowed, interpretPasswordProbe, storageNotReady } from "./auth-errors";
 
 describe("messages Firebase Auth", () => {
   it("distingue un fournisseur désactivé d'un mot de passe incorrect", () => {
@@ -31,7 +31,8 @@ describe("messages Firebase Auth", () => {
   it("explique un Storage absent au lieu d'un échec brut", () => {
     const missing = { code: "storage/unknown", message: "Firebase Storage: An unknown error occurred", status: 404, serverResponse: "Not Found." };
     expect(storageNotReady(missing)).toBe(true);
-    expect(describeFirebaseError(missing)).toBe(STORAGE_NOT_READY_MESSAGE);
+    expect(describeFirebaseError(missing)).toContain("La photo n'a pas pu être envoyée");
+    expect(describeFirebaseError({ code: "storage/unauthorized" })).toContain("refusé");
     expect(storageNotReady({ code: "storage/bucket-not-found" })).toBe(true);
     expect(describeFirebaseError({ code: "storage/quota-exceeded" })).toContain("plein");
   });

@@ -15,6 +15,7 @@ Réponds uniquement avec un objet JSON de la forme :
   "ingredients": [{ "quantity": 200, "unit": "g", "name": "farine" }],
   "steps": [{ "text": "action" }],
   "tags": ["végétarien"],
+  "meals": ["dejeuner", "diner"],
   "notes": ""
 }
 Règles :
@@ -24,6 +25,8 @@ Règles :
 - difficulty : facile, moyen ou difficile.
 - cost : bon-marche, moyen ou cher.
 - tags uniquement parmi : végétarien, végan, sans gluten, sans lactose, gluten, lactose, œufs, arachides, fruits à coque, soja, poisson, crustacés, céleri, moutarde, sésame, sulfites, lupin, mollusques.
+- meals : un ou plusieurs parmi petit-dejeuner, dejeuner, gouter, diner.
+  Le petit-déjeuner exclut viande, poisson et gibier. Le goûter est un en-cas sucré, un gâteau, une tarte ou un fruit. Le déjeuner et le dîner sont les plats, entrées et accompagnements. Un gâteau n'est pas un déjeuner.
 - notes : seulement une ambiguïté utile, sinon chaîne vide.`;
 
 export const DEFAULT_XAI_MODEL = "grok-4.7";

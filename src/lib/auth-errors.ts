@@ -109,13 +109,28 @@ export function storageNotReady(error: unknown): boolean {
 }
 
 export function storagePhotoMessage(error: unknown): string {
-  if (storageNotReady(error)) return STORAGE_NOT_READY_MESSAGE;
   const code = firebaseCode(error).replace(/^storage\//, "");
-  if (code === "unauthenticated") return "Connectez-vous pour envoyer une photo.";
-  if (code === "quota-exceeded") return "L'espace photo Firebase est plein.";
-  if (code === "retry-limit-exceeded" || code === "canceled") return "L'envoi de la photo a été interrompu. Réessayez.";
-  if (code) return `L'envoi de la photo a échoué (storage/${code}).`;
-  return "L'envoi de la photo a échoué.";
+  const lead = "La photo n'a pas pu être envoyée.";
+  if (code === "unauthorized" || code === "unauthorized-app") {
+    return `${lead} Firebase Storage a refusé l'envoi. Activez Storage (Get Started) et déployez storage.rules.`;
+  }
+  if (code === "quota-exceeded") return `${lead} L'espace photo Firebase est plein.`;
+  if (code === "retry-limit-exceeded" || code === "canceled") return `${lead} L'envoi a été interrompu. Réessayez.`;
+  if (code === "unauthenticated") return `${lead} Connectez-vous pour envoyer une photo.`;
+  if (
+    code === "bucket-not-found" ||
+    code === "project-not-found" ||
+    code === "no-default-bucket" ||
+    code === "invalid-default-bucket" ||
+    code === "unknown" ||
+    code === "object-not-found" ||
+    storageNotReady(error)
+  ) {
+    return `${lead} ${STORAGE_NOT_READY_MESSAGE}`;
+  }
+  if (code) return `${lead} (storage/${code}).`;
+  if (error instanceof Error && error.name === "AppError") return `${lead} ${error.message}`;
+  return `${lead} Réessayez, ou enregistrez la recette sans la photo.`;
 }
 
 /** Interprète la réponse REST de accounts:signInWithPassword, sans ouvrir de session. */
