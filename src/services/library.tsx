@@ -8,14 +8,14 @@ import { db } from "./firebase";
 import { categoryFrom, metaFrom, recipeFrom } from "./mappers";
 import { ensureBook } from "./profile";
 import { reportStoreStatus } from "./store-status";
-import { deleteRecipe, moveCategoryRecipes, renameCategoryRecipes, saveRecipe, seedExampleRecipes, setRecipeMeta, type RecipeSave } from "./recipe-store";
+import { deleteRecipe, moveCategoryRecipes, renameCategoryRecipes, saveRecipe, seedExampleRecipes, setRecipeMeta, type RecipeSave, type RecipeSaveResult } from "./recipe-store";
 
 interface LibraryValue {
   loading: boolean;
   recipes: Recipe[];
   categories: Category[];
   meta: Record<string, RecipeMeta>;
-  save: (input: RecipeSave) => Promise<string>;
+  save: (input: RecipeSave) => Promise<RecipeSaveResult>;
   remove: (recipe: Recipe) => Promise<void>;
   setMeta: (recipeId: string, patch: Partial<RecipeMeta>) => Promise<void>;
   addSection: (name: string, parentId: string | null) => Promise<void>;

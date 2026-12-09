@@ -140,8 +140,6 @@ service cloud.firestore {
         && request.resource.data.createdAt is number
         && request.resource.data.defaultsCreated == false
         && request.resource.data.seedPrompted == false;
-      // Le nom seul est une mise à jour de displayName (moins de 80 caractères).
-      // email et createdAt ne se réécrivent pas : un document créé à la première connexion les porte déjà.
       allow update: if isUser(uid)
         && request.resource.data.email == resource.data.email
         && request.resource.data.createdAt == resource.data.createdAt

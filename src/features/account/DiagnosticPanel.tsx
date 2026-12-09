@@ -1,7 +1,7 @@
 import { doc, getDocFromServer, updateDoc } from "firebase/firestore";
 import { useState } from "react";
 import { describeFirebaseError, domainAllowed } from "@/lib/auth-errors";
-import { fetchAuthorizedDomains, probeEmailPassword } from "@/lib/firebase-probe";
+import { fetchAuthorizedDomains, probeEmailPassword, probeStorageBucket } from "@/lib/firebase-probe";
 import { useAuth } from "@/services/auth";
 import { requireDb } from "@/services/firebase";
 import { ensureUser } from "@/services/profile";
@@ -50,6 +50,16 @@ export function DiagnosticPanel() {
       }
     }
     next.push({ label: "Google et Apple", value: "leur activation se voit au message affiché au moment de la connexion" });
+    const bucket = import.meta.env.VITE_FIREBASE_STORAGE_BUCKET;
+    if (emulators) next.push({ label: "Storage", value: "émulateur local" });
+    else if (!bucket) next.push({ label: "Storage", value: "bucket absent de la configuration" });
+    else {
+      try {
+        next.push({ label: "Storage", value: await probeStorageBucket(bucket) });
+      } catch (error) {
+        next.push({ label: "Storage", value: describeFirebaseError(error) });
+      }
+    }
     const user = auth.user;
     if (!user) {
       next.push({ label: "Session", value: "non connecté" });
@@ -81,7 +91,7 @@ export function DiagnosticPanel() {
   return (
     <section className="flex flex-col gap-3 rounded-3xl border border-line bg-surface p-5">
       <h2 className="font-display text-2xl">Diagnostic</h2>
-      <p className="text-sm text-ink-soft">Vérifie le domaine, la connexion par e-mail, et la lecture ou l'écriture de votre profil. Aucun secret n'est affiché.</p>
+      <p className="text-sm text-ink-soft">Vérifie le domaine, la connexion par e-mail, Storage, et la lecture ou l'écriture de votre profil. Aucun secret n'est affiché.</p>
       <Button type="button" variant="secondary" className="self-start" disabled={busy} onClick={() => void run()}>
         {busy ? "Vérification…" : "Lancer le diagnostic"}
       </Button>

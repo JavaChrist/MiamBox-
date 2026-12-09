@@ -68,6 +68,7 @@ export function describeFirebaseError(error: unknown, method?: SignInMethod): st
   if (code === "auth/operation-not-allowed" || code === "operation-not-allowed") return operationNotAllowed(method);
   const known = MESSAGES[code] ?? MESSAGES[code.replace(/^firestore\//, "")];
   if (known) return known;
+  if (code.startsWith("storage/")) return storagePhotoMessage(error);
   if (code) return `Erreur ${code}.`;
   if (error instanceof Error && error.message && !/firebase|internal|indexeddb/i.test(error.message)) return error.message;
   return "Une erreur est survenue. Réessayez.";
@@ -76,6 +77,45 @@ export function describeFirebaseError(error: unknown, method?: SignInMethod): st
 export function domainAllowed(domains: string[], hostname: string): boolean {
   const host = hostname.toLowerCase();
   return domains.some((item) => item.toLowerCase() === host);
+}
+
+const STORAGE_NOT_READY = new Set([
+  "bucket-not-found",
+  "project-not-found",
+  "no-default-bucket",
+  "invalid-default-bucket",
+  "object-not-found",
+  "unknown",
+  "unauthorized",
+  "unauthorized-app",
+]);
+
+export const STORAGE_NOT_READY_MESSAGE =
+  "Firebase Storage n'est pas encore activé. Dans la console Firebase, ouvrez Storage et choisissez Get Started, puis déployez storage.rules.";
+
+function serverText(error: unknown): string {
+  const message = error instanceof Error ? error.message : "";
+  const server = typeof error === "object" && error && "serverResponse" in error ? String((error as { serverResponse: unknown }).serverResponse ?? "") : "";
+  const status = typeof error === "object" && error && "status" in error ? String((error as { status: unknown }).status ?? "") : "";
+  return `${message} ${server} ${status}`.toLowerCase();
+}
+
+/** Le bucket n'existe pas, ou les règles le refusent tant que Storage n'a pas été démarré. */
+export function storageNotReady(error: unknown): boolean {
+  const code = firebaseCode(error).replace(/^storage\//, "");
+  if (STORAGE_NOT_READY.has(code)) return true;
+  const text = serverText(error);
+  return text.includes("bucket does not exist") || text.includes("specified bucket");
+}
+
+export function storagePhotoMessage(error: unknown): string {
+  if (storageNotReady(error)) return STORAGE_NOT_READY_MESSAGE;
+  const code = firebaseCode(error).replace(/^storage\//, "");
+  if (code === "unauthenticated") return "Connectez-vous pour envoyer une photo.";
+  if (code === "quota-exceeded") return "L'espace photo Firebase est plein.";
+  if (code === "retry-limit-exceeded" || code === "canceled") return "L'envoi de la photo a été interrompu. Réessayez.";
+  if (code) return `L'envoi de la photo a échoué (storage/${code}).`;
+  return "L'envoi de la photo a échoué.";
 }
 
 /** Interprète la réponse REST de accounts:signInWithPassword, sans ouvrir de session. */

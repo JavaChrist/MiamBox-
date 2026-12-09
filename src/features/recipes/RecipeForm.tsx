@@ -155,7 +155,7 @@ export function RecipeForm() {
         tags,
         notes,
       });
-      const recipeId = await library.save({
+      const saved = await library.save({
         id: existing?.id,
         title: draft.title === "Recette importée" && !title.trim() ? "" : title.trim(),
         categoryId: categoryId || null,
@@ -175,7 +175,8 @@ export function RecipeForm() {
         notes,
       });
       clearDraft();
-      navigate(`/recettes/${recipeId}`);
+      if (saved.photoNotice) await modal.info({ title: "Photo non envoyée", body: saved.photoNotice });
+      navigate(`/recettes/${saved.id}`);
     } catch (error) {
       await modal.error(error);
     } finally {

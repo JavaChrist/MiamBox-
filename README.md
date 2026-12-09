@@ -65,7 +65,7 @@ Dans `.env.local`, mettez `VITE_FIREBASE_EMULATORS=1` et un `VITE_FIREBASE_PROJE
    - Activez **Google**. Le domaine autorisé doit inclure `localhost` et le domaine Vercel.
    - Activez **Apple** en suivant la section dédiée.
 4. Créez une base **Firestore** (mode production : les règles du dépôt refusent tout ce qui n'est pas prévu).
-5. Activez **Storage**.
+5. Activez **Storage** : bouton Get Started. Sans cette étape, le bucket n'existe pas et les photos ne partent pas. Les recettes sans photo restent enregistrées.
 6. Dans Paramètres du projet → Comptes de service, générez une clé privée pour le SDK Admin. Elle sert uniquement aux fonctions `/api`. Ne la commitez pas.
 7. Déployez les règles et les index :
 
