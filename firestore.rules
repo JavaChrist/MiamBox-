@@ -16,6 +16,11 @@ service cloud.firestore {
       return request.auth.token.email;
     }
 
+    // Un compte e-mail/mot de passe non confirmé ne doit pas pouvoir lire ni accepter une invitation.
+    function emailVerified() {
+      return signedIn() && request.auth.token.email_verified == true;
+    }
+
     function userPath(uid) {
       return /databases/$(database)/documents/users/$(uid);
     }
@@ -34,6 +39,11 @@ service cloud.firestore {
 
     function isMember(fid) {
       return signedIn() && familyExists(fid) && request.auth.uid in family(fid).memberIds;
+    }
+
+    // get() ignore les autres écritures du même lot. getAfter les voit, ce qui permet d'accepter une invitation en une fois.
+    function memberAfterJoin(fid) {
+      return signedIn() && request.auth.uid in getAfter(familyPath(fid)).data.memberIds;
     }
 
     function isFamilyOwner(fid) {
@@ -62,11 +72,21 @@ service cloud.firestore {
         && data.categoryName.size() < 80;
     }
 
+    function invitePath(fid) {
+      return /databases/$(database)/documents/mailInvites/$(authEmail())/items/$(fid);
+    }
+
+    function inviteDataAccepted(data, fid) {
+      return data.status == 'accepted' && data.familyId == fid;
+    }
+
     function inviteAccepted(fid) {
-      return authEmail() is string
-        && exists(/databases/$(database)/documents/mailInvites/$(authEmail())/items/$(fid))
-        && get(/databases/$(database)/documents/mailInvites/$(authEmail())/items/$(fid)).data.status == 'accepted'
-        && get(/databases/$(database)/documents/mailInvites/$(authEmail())/items/$(fid)).data.familyId == fid;
+      return emailVerified()
+        && authEmail() is string
+        && (
+          (exists(invitePath(fid)) && inviteDataAccepted(get(invitePath(fid)).data, fid))
+          || inviteDataAccepted(getAfter(invitePath(fid)).data, fid)
+        );
     }
 
     // L'invité s'ajoute, une seule fois, après avoir accepté l'invitation, et sans déjà appartenir à une famille.
@@ -130,10 +150,7 @@ service cloud.firestore {
         && (
           request.resource.data.familyId == resource.data.familyId
           || request.resource.data.familyId == null
-          || (
-            familyExists(request.resource.data.familyId)
-            && request.auth.uid in family(request.resource.data.familyId).memberIds
-          )
+          || (emailVerified() && memberAfterJoin(request.resource.data.familyId))
         );
       allow delete: if false;
 
@@ -174,7 +191,7 @@ service cloud.firestore {
 
     match /families/{fid} {
       allow read: if isMember(fid);
-      allow create: if signedIn()
+      allow create: if emailVerified()
         && request.resource.data.ownerId == request.auth.uid
         && request.resource.data.memberIds == [request.auth.uid]
         && request.resource.data.name is string
@@ -188,7 +205,8 @@ service cloud.firestore {
 
       match /members/{memberId} {
         allow read: if isMember(fid);
-        allow create: if isMember(fid)
+        allow create: if emailVerified()
+          && (isMember(fid) || memberAfterJoin(fid))
           && request.auth.uid == memberId
           && request.resource.data.uid == memberId
           && request.resource.data.email is string
@@ -200,14 +218,14 @@ service cloud.firestore {
       }
 
       match /invites/{inviteEmail} {
-        allow read: if isMember(fid) || (signedIn() && authEmail() == resource.data.email);
+        allow read: if isMember(fid) || (emailVerified() && authEmail() == resource.data.email);
         allow create: if isMember(fid)
           && request.resource.data.familyId == fid
           && request.resource.data.email == inviteEmail
           && request.resource.data.status == 'pending'
           && request.resource.data.email is string
           && request.resource.data.email.size() < 200;
-        allow update: if signedIn()
+        allow update: if emailVerified()
           && authEmail() == resource.data.email
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
           && request.resource.data.status in ['accepted', 'declined'];
@@ -233,12 +251,12 @@ service cloud.firestore {
 
     // Boîte de réception : l'invité lit les invitations adressées à son adresse exacte.
     match /mailInvites/{inviteEmail}/items/{fid} {
-      allow read: if signedIn() && (authEmail() == inviteEmail || isMember(fid));
+      allow read: if (emailVerified() && authEmail() == inviteEmail) || isMember(fid);
       allow create: if isMember(fid)
         && request.resource.data.email == inviteEmail
         && request.resource.data.familyId == fid
         && request.resource.data.status == 'pending';
-      allow update: if signedIn()
+      allow update: if emailVerified()
         && authEmail() == inviteEmail
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
         && request.resource.data.status in ['accepted', 'declined'];

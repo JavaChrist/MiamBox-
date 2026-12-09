@@ -6,7 +6,7 @@ Le socle reprend les habitudes de [GéoFR](https://github.com/JavaChrist/geo-eur
 
 ## Fonctions
 
-- Compte : e-mail et mot de passe (avec réinitialisation), Google, Apple.
+- Compte : e-mail et mot de passe (avec confirmation de l'adresse et réinitialisation), Google, Apple.
 - Catégories par défaut, renommables et supprimables. La suppression passe par une modale et range les recettes concernées dans « Sans catégorie ».
 - Recettes : titre, catégorie, photo (appareil ou fichier, compressée), personnes, ingrédients, étapes, préparation, cuisson, repos affiché sur l'étape (sans minuteur), étiquettes de régime et d'allergènes, favori, note et appréciation personnelles.
 - Le nombre de personnes recalcule les quantités affichées.
@@ -83,7 +83,7 @@ Règles, en résumé :
 - une recette privée vit dans `users/{uid}/recipes` ;
 - une recette partagée vit dans `families/{id}/recipes`, lisible et modifiable par les membres ;
 - le favori, la note et l'appréciation restent dans `users/{uid}/meta`, même pour une recette partagée ;
-- on ne rejoint une famille qu'après avoir accepté une invitation adressée à l'e-mail du jeton ;
+- on ne lit ni n'accepte une invitation sans une adresse confirmée (`email_verified` dans le jeton) : un compte e-mail/mot de passe non vérifié ne peut pas rejoindre une famille ;
 - les photos privées sont sous `users/{uid}/photos`, les photos partagées sous `families/{id}/photos`.
 
 ## Connexion avec Apple
@@ -97,6 +97,8 @@ Il faut un compte [Apple Developer](https://developer.apple.com/account/) (progr
 5. Dans l'application Web Firebase, le domaine Vercel doit figurer dans les domaines autorisés.
 
 Apple ne transmet le nom qu'à la première autorisation. L'adresse peut être un relais `privaterelay.appleid.com` : l'invitation familiale doit utiliser **exactement** l'adresse du compte (affichée sur l'écran Famille). Sans adresse dans le jeton, l'invitation ne peut pas être acceptée.
+
+Un compte créé avec une adresse et un mot de passe doit ouvrir le lien de confirmation avant d'entrer dans le livre. Google et Apple sont déjà confirmés par leur fournisseur. Dans l'émulateur Auth, aucun e-mail n'est envoyé : ouvrez l'interface des émulateurs, marquez l'adresse comme vérifiée, puis choisissez « J'ai confirmé ».
 
 ## Variables d'environnement
 

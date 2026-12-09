@@ -1,6 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router";
 import { AccountScreen } from "@/features/account/AccountScreen";
 import { AuthScreen } from "@/features/auth/AuthScreen";
+import { VerifyEmail } from "@/features/auth/VerifyEmail";
 import { FamilyScreen } from "@/features/family/FamilyScreen";
 import { FridgeScreen } from "@/features/fridge/FridgeScreen";
 import { ImportScreen } from "@/features/import/ImportScreen";
@@ -12,7 +13,7 @@ import { RecipeForm } from "@/features/recipes/RecipeForm";
 import { RecipeList } from "@/features/recipes/RecipeList";
 import { SetupScreen } from "@/features/setup/SetupScreen";
 import { ShoppingScreen } from "@/features/shopping/ShoppingScreen";
-import { AuthProvider, useAuth } from "@/services/auth";
+import { AuthProvider, needsEmailVerification, useAuth } from "@/services/auth";
 import { FamilyProvider } from "@/services/family";
 import { LibraryProvider } from "@/services/library";
 import { PlansProvider } from "@/services/plans";
@@ -32,6 +33,7 @@ function Gate() {
   }
   if (!configured) return <SetupScreen />;
   if (!user) return <AuthScreen />;
+  if (needsEmailVerification(user)) return <VerifyEmail />;
   return (
     <LibraryProvider>
       <FamilyProvider>

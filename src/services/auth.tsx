@@ -2,6 +2,8 @@ import {
   createUserWithEmailAndPassword,
   getRedirectResult,
   onAuthStateChanged,
+  reload,
+  sendEmailVerification,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signInWithPopup,
@@ -33,6 +35,14 @@ interface AuthValue {
   resetPassword: (email: string) => Promise<void>;
   signOutUser: () => Promise<void>;
   updateDisplayName: (name: string) => Promise<void>;
+  sendVerification: () => Promise<void>;
+  confirmVerification: () => Promise<void>;
+}
+
+export function needsEmailVerification(user: User | null): boolean {
+  if (!user) return false;
+  const passwordAccount = user.providerData.some((provider) => provider.providerId === "password");
+  return passwordAccount && !user.emailVerified;
 }
 
 const AuthContext = createContext<AuthValue | null>(null);
@@ -110,7 +120,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
       async signUpEmail(email, password) {
         if (password.length < 8) throw new AppError("Le mot de passe doit contenir au moins 8 caractères.");
-        await createUserWithEmailAndPassword(requireAuth(), email.trim().toLowerCase(), password);
+        const credential = await createUserWithEmailAndPassword(requireAuth(), email.trim().toLowerCase(), password);
+        await sendEmailVerification(credential.user);
+      },
+      async sendVerification() {
+        const current = requireAuth().currentUser;
+        if (!current) throw new AppError("Connectez-vous pour continuer.");
+        await sendEmailVerification(current);
+      },
+      async confirmVerification() {
+        const current = requireAuth().currentUser;
+        if (!current) throw new AppError("Connectez-vous pour continuer.");
+        await reload(current);
+        await current.getIdToken(true);
+        const refreshed = requireAuth().currentUser;
+        setUser(refreshed);
+        if (needsEmailVerification(refreshed)) {
+          throw new AppError("L'adresse n'est pas encore confirmée. Ouvrez le lien reçu, puis réessayez.");
+        }
       },
       async signInGoogle() {
         const provider = new GoogleAuthProvider();

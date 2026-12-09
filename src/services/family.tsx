@@ -127,6 +127,7 @@ export function FamilyProvider({ children }: { children: ReactNode }) {
       async accept(invitation) {
         if (!email) throw new AppError("Votre compte n'a pas d'adresse électronique. L'invitation ne peut pas être acceptée.");
         if (familyId) throw new AppError("Quittez votre famille actuelle avant d'en rejoindre une autre.");
+        if (!user?.emailVerified) throw new AppError("Confirmez votre adresse électronique avant d'accepter une invitation.");
         const database = requireDb();
         const batch = writeBatch(database);
         batch.update(doc(database, "mailInvites", email, "items", invitation.familyId), { status: "accepted" });
@@ -152,16 +153,21 @@ export function FamilyProvider({ children }: { children: ReactNode }) {
         if (family.ownerId === currentUid) throw new AppError("Le créateur de la famille ne peut pas la quitter. Supprimez-la, ou retirez d'abord les autres membres.");
         await moveOwnedFamilyRecipesToPrivate(currentUid, family.id);
         const database = requireDb();
-        await updateDoc(doc(database, "families", family.id), { memberIds: arrayRemove(currentUid) });
-        await deleteDoc(doc(database, "families", family.id, "members", currentUid));
-        await updateDoc(doc(database, "users", currentUid), { familyId: null });
+        const batch = writeBatch(database);
+        // Le profil est retiré tant que la personne est encore membre, dans le même lot que son départ.
+        batch.delete(doc(database, "families", family.id, "members", currentUid));
+        batch.update(doc(database, "families", family.id), { memberIds: arrayRemove(currentUid) });
+        batch.update(doc(database, "users", currentUid), { familyId: null });
+        await batch.commit();
       },
       async removeMember(memberId) {
         if (!family || family.ownerId !== currentUid) throw new AppError("Seul le créateur de la famille peut retirer un membre.");
         if (memberId === currentUid) throw new AppError("Pour partir, supprimez la famille.");
         const database = requireDb();
-        await updateDoc(doc(database, "families", family.id), { memberIds: arrayRemove(memberId) });
-        await deleteDoc(doc(database, "families", family.id, "members", memberId));
+        const batch = writeBatch(database);
+        batch.delete(doc(database, "families", family.id, "members", memberId));
+        batch.update(doc(database, "families", family.id), { memberIds: arrayRemove(memberId) });
+        await batch.commit();
       },
       async deleteFamily() {
         if (!family || family.ownerId !== currentUid) throw new AppError("Seul le créateur peut supprimer la famille.");
@@ -180,7 +186,7 @@ export function FamilyProvider({ children }: { children: ReactNode }) {
         await updateDoc(doc(database, "users", currentUid), { familyId: null });
       },
     };
-  }, [email, family, familyId, incoming, invites, members, profile?.displayName, uid, user?.displayName]);
+  }, [email, family, familyId, incoming, invites, members, profile?.displayName, uid, user?.displayName, user?.emailVerified]);
 
   return <FamilyContext value={value}>{children}</FamilyContext>;
 }
