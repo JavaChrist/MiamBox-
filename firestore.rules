@@ -1,0 +1,252 @@
+rules_version = '2';
+
+// MiamBox. Le navigateur ne lit et n'écrit que ce que ces règles autorisent.
+// Les fonctions /api utilisent Firebase Admin, qui ignore ces règles : elles vérifient le jeton elles-mêmes.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isUser(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function authEmail() {
+      return request.auth.token.email;
+    }
+
+    function userPath(uid) {
+      return /databases/$(database)/documents/users/$(uid);
+    }
+
+    function familyPath(fid) {
+      return /databases/$(database)/documents/families/$(fid);
+    }
+
+    function familyExists(fid) {
+      return exists(familyPath(fid));
+    }
+
+    function family(fid) {
+      return get(familyPath(fid)).data;
+    }
+
+    function isMember(fid) {
+      return signedIn() && familyExists(fid) && request.auth.uid in family(fid).memberIds;
+    }
+
+    function isFamilyOwner(fid) {
+      return isMember(fid) && family(fid).ownerId == request.auth.uid;
+    }
+
+    function userFamilyId(uid) {
+      return get(userPath(uid)).data.familyId;
+    }
+
+    function validRecipe(data) {
+      return data.title is string
+        && data.title.size() > 0
+        && data.title.size() < 180
+        && data.ownerId is string
+        && data.servings is number
+        && data.servings >= 1
+        && data.servings <= 200
+        && data.ingredients is list
+        && data.ingredients.size() <= 100
+        && data.steps is list
+        && data.steps.size() <= 80
+        && data.tags is list
+        && data.tags.size() <= 24
+        && data.categoryName is string
+        && data.categoryName.size() < 80;
+    }
+
+    function inviteAccepted(fid) {
+      return authEmail() is string
+        && exists(/databases/$(database)/documents/mailInvites/$(authEmail())/items/$(fid))
+        && get(/databases/$(database)/documents/mailInvites/$(authEmail())/items/$(fid)).data.status == 'accepted'
+        && get(/databases/$(database)/documents/mailInvites/$(authEmail())/items/$(fid)).data.familyId == fid;
+    }
+
+    // L'invité s'ajoute, une seule fois, après avoir accepté l'invitation, et sans déjà appartenir à une famille.
+    function joinsFamily() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberIds'])
+        && !(request.auth.uid in resource.data.memberIds)
+        && request.auth.uid in request.resource.data.memberIds
+        && request.resource.data.memberIds.size() == resource.data.memberIds.size() + 1
+        && request.resource.data.memberIds.hasAll(resource.data.memberIds)
+        && request.resource.data.ownerId == resource.data.ownerId
+        && request.resource.data.name == resource.data.name
+        && userFamilyId(request.auth.uid) == null
+        && inviteAccepted(resource.id);
+    }
+
+    function ownerRemovesSomeone() {
+      return isFamilyOwner(resource.id)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberIds'])
+        && resource.data.memberIds.hasAll(request.resource.data.memberIds)
+        && request.resource.data.memberIds.size() == resource.data.memberIds.size() - 1
+        && request.auth.uid in request.resource.data.memberIds
+        && request.resource.data.ownerId == resource.data.ownerId;
+    }
+
+    function memberLeaves() {
+      return request.auth.uid != resource.data.ownerId
+        && request.auth.uid in resource.data.memberIds
+        && !(request.auth.uid in request.resource.data.memberIds)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberIds'])
+        && resource.data.memberIds.hasAll(request.resource.data.memberIds)
+        && request.resource.data.memberIds.size() == resource.data.memberIds.size() - 1
+        && request.resource.data.ownerId == resource.data.ownerId;
+    }
+
+    function ownerRenames() {
+      return isFamilyOwner(resource.id)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() < 80;
+    }
+
+    match /users/{uid} {
+      allow read: if isUser(uid);
+      allow create: if isUser(uid)
+        && request.resource.data.familyId == null
+        && request.resource.data.email is string
+        && request.resource.data.email.size() < 200
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() < 80
+        && request.resource.data.createdAt is number
+        && request.resource.data.defaultsCreated == false
+        && request.resource.data.seedPrompted == false;
+      allow update: if isUser(uid)
+        && request.resource.data.email == resource.data.email
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['displayName', 'photoURL', 'familyId', 'defaultsCreated', 'seedPrompted'])
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() < 80
+        && (
+          request.resource.data.familyId == resource.data.familyId
+          || request.resource.data.familyId == null
+          || (
+            familyExists(request.resource.data.familyId)
+            && request.auth.uid in family(request.resource.data.familyId).memberIds
+          )
+        );
+      allow delete: if false;
+
+      match /categories/{categoryId} {
+        allow read: if isUser(uid);
+        allow create, update: if isUser(uid)
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0
+          && request.resource.data.name.size() < 80
+          && request.resource.data.sortOrder is number;
+        allow delete: if isUser(uid);
+      }
+
+      // Livre personnel. Une recette partagée vit dans la famille, pas ici.
+      match /recipes/{recipeId} {
+        allow read: if isUser(uid);
+        allow create, update: if isUser(uid)
+          && request.resource.data.ownerId == uid
+          && request.resource.data.shared == false
+          && request.resource.data.familyId == null
+          && validRecipe(request.resource.data);
+        allow delete: if isUser(uid);
+      }
+
+      // Favori, note et appréciation restent personnels, y compris sur une recette partagée.
+      match /meta/{recipeId} {
+        allow read, write: if isUser(uid);
+      }
+
+      match /data/{docId} {
+        allow read, write: if isUser(uid);
+      }
+
+      match /weeks/{weekId} {
+        allow read, write: if isUser(uid);
+      }
+    }
+
+    match /families/{fid} {
+      allow read: if isMember(fid);
+      allow create: if signedIn()
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.memberIds == [request.auth.uid]
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() < 80
+        && request.resource.data.createdAt is number
+        && exists(userPath(request.auth.uid))
+        && userFamilyId(request.auth.uid) == null;
+      allow update: if joinsFamily() || ownerRemovesSomeone() || memberLeaves() || ownerRenames();
+      allow delete: if isFamilyOwner(fid) && resource.data.memberIds == [request.auth.uid];
+
+      match /members/{memberId} {
+        allow read: if isMember(fid);
+        allow create: if isMember(fid)
+          && request.auth.uid == memberId
+          && request.resource.data.uid == memberId
+          && request.resource.data.email is string
+          && request.resource.data.displayName is string;
+        allow update: if isMember(fid)
+          && request.resource.data.uid == memberId
+          && (request.auth.uid == memberId || isFamilyOwner(fid));
+        allow delete: if isMember(fid) && (request.auth.uid == memberId || isFamilyOwner(fid));
+      }
+
+      match /invites/{inviteEmail} {
+        allow read: if isMember(fid) || (signedIn() && authEmail() == resource.data.email);
+        allow create: if isMember(fid)
+          && request.resource.data.familyId == fid
+          && request.resource.data.email == inviteEmail
+          && request.resource.data.status == 'pending'
+          && request.resource.data.email is string
+          && request.resource.data.email.size() < 200;
+        allow update: if signedIn()
+          && authEmail() == resource.data.email
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+          && request.resource.data.status in ['accepted', 'declined'];
+        allow delete: if isMember(fid);
+      }
+
+      match /recipes/{recipeId} {
+        allow read: if isMember(fid);
+        allow create: if isMember(fid)
+          && request.resource.data.ownerId == request.auth.uid
+          && request.resource.data.shared == true
+          && request.resource.data.familyId == fid
+          && validRecipe(request.resource.data);
+        allow update: if isMember(fid)
+          && request.resource.data.ownerId == resource.data.ownerId
+          && request.resource.data.shared == true
+          && request.resource.data.familyId == fid
+          && validRecipe(request.resource.data);
+        allow delete: if isMember(fid)
+          && (resource.data.ownerId == request.auth.uid || isFamilyOwner(fid));
+      }
+    }
+
+    // Boîte de réception : l'invité lit les invitations adressées à son adresse exacte.
+    match /mailInvites/{inviteEmail}/items/{fid} {
+      allow read: if signedIn() && (authEmail() == inviteEmail || isMember(fid));
+      allow create: if isMember(fid)
+        && request.resource.data.email == inviteEmail
+        && request.resource.data.familyId == fid
+        && request.resource.data.status == 'pending';
+      allow update: if signedIn()
+        && authEmail() == inviteEmail
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && request.resource.data.status in ['accepted', 'declined'];
+      allow delete: if isMember(fid);
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

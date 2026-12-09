@@ -1,0 +1,131 @@
+@import "tailwindcss";
+
+/* Même famille que GéoFR : bleu profond et or, avec un thème clair en plus. */
+:root,
+[data-theme="dark"] {
+  --abyss: #061530;
+  --deep: #0a1f44;
+  --surface: #11295a;
+  --surface-light: #1a3670;
+  --ink: #f4f6fb;
+  --ink-soft: #c3cde2;
+  --gold: #e0b44c;
+  --gold-light: #f0cb72;
+  --sky: #7cc0f5;
+  --success: #5fd39a;
+  --danger: #f0a8a2;
+  --line: rgb(224 180 76 / 0.28);
+  --gold-soft: rgb(224 180 76 / 0.16);
+  --overlay: rgb(6 21 48 / 0.75);
+  --shadow: none;
+  color-scheme: dark;
+}
+
+[data-theme="light"] {
+  --abyss: #f4f1ea;
+  --deep: #fbf9f4;
+  --surface: #ffffff;
+  --surface-light: #e7e1d4;
+  --ink: #14203a;
+  --ink-soft: #5c6578;
+  --gold: #8a6414;
+  --gold-light: #a67c1d;
+  --sky: #1d6aa5;
+  --success: #1f7a4d;
+  --danger: #9d2b22;
+  --line: rgb(138 100 20 / 0.28);
+  --gold-soft: rgb(224 180 76 / 0.28);
+  --overlay: rgb(20 32 58 / 0.45);
+  --shadow: 0 12px 32px rgb(20 32 58 / 0.06);
+  color-scheme: light;
+}
+
+@theme inline {
+  --color-abyss: var(--abyss);
+  --color-deep: var(--deep);
+  --color-surface: var(--surface);
+  --color-surface-light: var(--surface-light);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-gold: var(--gold);
+  --color-gold-light: var(--gold-light);
+  --color-gold-solid: #e0b44c;
+  --color-gold-hover: #f0cb72;
+  --color-on-gold: #061530;
+  --color-sky: var(--sky);
+  --color-success: var(--success);
+  --color-danger: var(--danger);
+  --color-danger-solid: #c93c30;
+  --color-line: var(--line);
+  --color-gold-soft: var(--gold-soft);
+  --font-sans: "Figtree", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Fraunces", Georgia, serif;
+}
+
+body {
+  min-height: 100dvh;
+  background: linear-gradient(180deg, var(--deep), var(--abyss));
+  background-attachment: fixed;
+  color: var(--ink);
+  font-family: var(--font-sans);
+}
+
+::selection {
+  background: #e0b44c;
+  color: #061530;
+}
+
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+
+.modal::backdrop {
+  background: var(--overlay);
+}
+
+.modal[open] {
+  animation: modal-in 180ms ease-out;
+}
+
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+}
+
+.fade-in {
+  animation: fade-in 320ms ease-out;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modal[open],
+  .fade-in {
+    animation: none;
+  }
+}
+
+@media print {
+  header,
+  nav,
+  .no-print {
+    display: none !important;
+  }
+
+  body {
+    background: white !important;
+    color: black !important;
+  }
+
+  main {
+    max-width: none !important;
+    padding: 0 !important;
+  }
+}
