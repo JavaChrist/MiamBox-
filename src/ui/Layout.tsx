@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router";
 import { WelcomeSeed } from "@/features/recipes/WelcomeSeed";
 import { useAuth } from "@/services/auth";
+import { AccountAvatar } from "./AccountAvatar";
 import { useFamily } from "@/services/family";
 import { subscribeStoreStatus } from "@/services/store-status";
 import { useTheme } from "./ThemeProvider";
@@ -68,7 +69,18 @@ export function Layout() {
             MiamBox
           </NavLink>
         )}
-        <span className="size-11" />
+        <NavLink
+          to="/compte"
+          aria-label="Mon compte"
+          className="flex size-11 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-gold"
+        >
+          <AccountAvatar
+            key={`${auth.profile?.photoURL ?? ""}|${auth.user?.photoURL ?? ""}`}
+            name={auth.profile?.displayName || auth.user?.displayName || ""}
+            email={auth.user?.email ?? auth.profile?.email ?? ""}
+            photo={auth.profile?.photoURL || auth.user?.photoURL || ""}
+          />
+        </NavLink>
       </header>
       {!online && (
         <p className="no-print flex items-center justify-center gap-2 bg-gold-soft px-4 py-2 text-sm text-ink">
