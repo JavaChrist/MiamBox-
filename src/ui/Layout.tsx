@@ -122,6 +122,7 @@ export function Layout() {
                     <NavLink
                       to={item.to}
                       end={item.end}
+                      onClick={() => setOpen(false)}
                       className={({ isActive }) => `flex min-h-12 items-center gap-3 rounded-xl px-3 ${isActive ? "bg-gold-soft font-semibold text-gold" : "text-ink"}`}
                     >
                       <Icon aria-hidden className="size-5" />

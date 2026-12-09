@@ -29,6 +29,6 @@ La photo doit faire au plus environ 4 Mo. Le raccourci la réduit à 1600 pixels
 
 ## S'en servir
 
-Dans Notes, ouvrez la recette, touchez Partager, puis **Envoyer à MiamBox**. La recette arrive dans le livre, privée. Si MiamBox ne reconnaît pas la section proposée, elle est rangée dans **A classer**.
+Dans Notes, ouvrez la recette, touchez Partager, puis **Envoyer à MiamBox**. La recette arrive dans le livre, privée. Si MiamBox ne reconnaît pas la section proposée, elle est rangée dans **À classer**.
 
 Pour couper l'accès, dans MiamBox choisissez **Révoquer le jeton**, puis créez-en un autre et mettez à jour l'en-tête du raccourci.

@@ -106,7 +106,7 @@ export function ShortcutPanel() {
       </button>
       {open && (
         <ol className="flex list-decimal flex-col gap-2 pl-5 text-sm text-ink-soft">
-          <li>Dans Raccourcis, créez « Envoyer à MiamBox ». Activez Afficher dans la feuille de partage, types Texte et Images.</li>
+          <li>Dans Raccourcis, créez « Envoyer à MiamBox ». Activez Afficher dans la feuille de partage, et n'acceptez que le texte et les images.</li>
           <li>Obtenir le texte de l'entrée. Obtenir les images de l'entrée.</li>
           <li>S'il y a une image : Redimensionner à 1600 de large, Convertir en JPEG, Encoder en Base64. Le fichier doit rester sous 4 Mo.</li>
           <li>
@@ -114,7 +114,7 @@ export function ShortcutPanel() {
           </li>
           <li>Corps JSON : text (la note), image (le Base64, vide sinon), imageType (image/jpeg).</li>
           <li>Lire title si ok est vrai, sinon error, et afficher une notification.</li>
-          <li>Dans Notes, Partager, puis Envoyer à MiamBox. La recette est privée. Une section inconnue devient A classer.</li>
+          <li>Dans Notes, Partager, puis Envoyer à MiamBox. La recette est privée. Une section inconnue devient À classer.</li>
         </ol>
       )}
     </section>

@@ -42,10 +42,10 @@ async function categoryFor(uid: string, guessed: string): Promise<{ categoryId: 
   const match = wanted ? snap.docs.find((item) => fold(String(item.data().name ?? "")) === wanted) : undefined;
   if (match) return { categoryId: match.id, categoryName: String(match.data().name ?? guessed) };
   const inbox = snap.docs.find((item) => fold(String(item.data().name ?? "")) === "a classer");
-  if (inbox) return { categoryId: inbox.id, categoryName: "A classer" };
+  if (inbox) return { categoryId: inbox.id, categoryName: String(inbox.data().name ?? "À classer") };
   const ref = db.collection(`users/${uid}/categories`).doc("section-a-classer");
-  await ref.set({ name: "A classer", parentId: null, sortOrder: 1000 }, { merge: true });
-  return { categoryId: ref.id, categoryName: "A classer" };
+  await ref.set({ name: "À classer", parentId: null, sortOrder: 1000 }, { merge: true });
+  return { categoryId: ref.id, categoryName: "À classer" };
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
