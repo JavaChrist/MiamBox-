@@ -115,11 +115,13 @@ Localement : `.env.local`. Sur Vercel : Project Settings → Environment Variabl
 | `VITE_FIREBASE_EMULATORS` | local | `1` pour les émulateurs, vide en production |
 | `FIREBASE_ADMIN_PROJECT_ID` | secret | Vérification du jeton dans `/api` |
 | `FIREBASE_ADMIN_CLIENT_EMAIL` | secret | Compte de service |
-| `FIREBASE_ADMIN_PRIVATE_KEY` | secret | Clé privée. Les retours à la ligne peuvent rester écrits `\n` |
+| `FIREBASE_ADMIN_PRIVATE_KEY` | secret | Clé privée. Un import `.env` peut garder les guillemets et les `\n` littéraux : le serveur les corrige |
 | `XAI_API_KEY` | secret | Clé xAI. Sans elle, l'import et le frigo répondent que l'assistant n'est pas configuré |
-| `XAI_MODEL` | serveur | Modèle. Défaut : `grok-4.7` |
+| `XAI_MODEL` | serveur | Identifiant du modèle, sans guillemets. Défaut : `grok-4.7` |
 
-Les fonctions `/api` vérifient le jeton Firebase : un visiteur anonyme ne peut pas appeler l'assistant. L'API est celle d'xAI, compatible OpenAI, à `https://api.x.ai/v1/chat/completions`.
+Un import de `.env.local` dans Vercel conserve parfois les guillemets autour des valeurs et écrit la clé privée avec des `\n` au lieu de vrais retours à la ligne. Le serveur retire une paire de guillemets, les espaces, et convertit `\n`. `XAI_MODEL` doit rester l'identifiant public `grok-4.7` (pas `"grok-4.7"`).
+
+`GET /api/health` indique quelles variables sont présentes et si Firebase Admin s'initialise, sans renvoyer de secret. Les fonctions `/api` vérifient le jeton Firebase : un visiteur anonyme ne peut pas appeler l'assistant. L'API est celle d'xAI, compatible OpenAI, à `https://api.x.ai/v1/chat/completions`.
 
 ## Déployer sur Vercel
 
@@ -130,7 +132,7 @@ Les fonctions `/api` vérifient le jeton Firebase : un visiteur anonyme ne peut 
 5. Dans Firebase Authentication, ajoutez le domaine Vercel (`*.vercel.app` et le domaine définitif) aux domaines autorisés.
 6. Redéployez les règles si le projet Firebase vient d'être créé.
 
-Les fonctions vivent dans `/api` (`extract`, `suggest`, `import-url`). Ce ne sont pas des routes du routeur React.
+Les fonctions vivent dans `/api` (`extract`, `suggest`, `import-url`, `health`). Ce ne sont pas des routes du routeur React.
 
 ## Installer sur un téléphone
 

@@ -174,7 +174,7 @@ export function findRecipeNode(value: unknown): Record<string, unknown> | null {
   const record = value as Record<string, unknown>;
   const type = record["@type"];
   const types = (Array.isArray(type) ? type : [type]).map((item) => String(item).toLowerCase());
-  if (types.includes("recipe")) return record;
+  if (types.some((item) => item === "recipe" || item.endsWith("/recipe"))) return record;
   if (record["@graph"]) return findRecipeNode(record["@graph"]);
   return null;
 }

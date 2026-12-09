@@ -17,9 +17,17 @@ async function postJson<T>(path: string, body: unknown): Promise<T> {
   } catch {
     throw new AppError("L'assistant est injoignable. Vérifiez la connexion.");
   }
-  const payload = (await response.json().catch(() => ({}))) as { error?: string; recipe?: unknown };
-  if (!response.ok) throw new AppError(payload.error || "L'assistant n'a pas pu répondre.");
+  const payload = (await response.json().catch(() => ({}))) as { error?: unknown };
+  if (!response.ok) throw new AppError(messageFromServer(response, payload));
   return payload as T;
+}
+
+function messageFromServer(response: Response, payload: { error?: unknown }): string {
+  const error = payload.error;
+  if (typeof error === "string" && error.trim()) return error;
+  if (error && typeof error === "object" && "message" in error && typeof error.message === "string") return error.message;
+  if (response.status === 504 || response.status === 408) return "Délai dépassé.";
+  return "Le serveur n'a pas répondu correctement.";
 }
 
 export async function extractRecipe(text: string): Promise<RecipeDraft> {
