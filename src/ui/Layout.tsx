@@ -1,16 +1,20 @@
-import { BookOpen, CalendarDays, CircleUser, CloudOff, Monitor, Moon, ShoppingCart, Sun, Users, UtensilsCrossed, type LucideIcon } from "lucide-react";
+import { BookOpen, CalendarDays, CircleUser, CloudOff, Menu, Monitor, Moon, Refrigerator, ShoppingCart, Sun, Upload, Users, UtensilsCrossed, X, type LucideIcon } from "lucide-react";
 import { useEffect, useState } from "react";
-import { NavLink, Outlet } from "react-router";
-import { useFamily } from "@/services/family";
+import { NavLink, Outlet, useLocation } from "react-router";
 import { WelcomeSeed } from "@/features/recipes/WelcomeSeed";
+import { useFamily } from "@/services/family";
 import { useTheme } from "./ThemeProvider";
 
-const NAV: { to: string; label: string; icon: LucideIcon }[] = [
-  { to: "/recettes", label: "Recettes", icon: BookOpen },
+const LINKS: { to: string; label: string; icon: LucideIcon }[] = [
+  { to: "/livre", label: "Le livre", icon: BookOpen },
+  { to: "/importer", label: "Importer", icon: Upload },
+  { to: "/frigo", label: "Frigo", icon: Refrigerator },
   { to: "/menu", label: "Menu", icon: UtensilsCrossed },
   { to: "/planning", label: "Semaine", icon: CalendarDays },
   { to: "/courses", label: "Courses", icon: ShoppingCart },
   { to: "/famille", label: "Famille", icon: Users },
+  { to: "/compte", label: "Compte", icon: CircleUser },
+  { to: "/sections", label: "Sections", icon: BookOpen },
 ];
 
 const THEME_LABEL = { system: "Thème : suivre le système", light: "Thème : clair", dark: "Thème : sombre" } as const;
@@ -34,75 +38,75 @@ export function Layout() {
   const { setting, cycle } = useTheme();
   const online = useOnline();
   const { incoming } = useFamily();
+  const location = useLocation();
+  const [open, setOpen] = useState(false);
+  const cover = location.pathname === "/";
   const ThemeIcon = setting === "light" ? Sun : setting === "dark" ? Moon : Monitor;
 
+  useEffect(() => {
+    setOpen(false);
+  }, [location.pathname]);
+
   return (
-    <div className="pb-[calc(4.5rem+env(safe-area-inset-bottom))] lg:pb-10">
-      <header className="no-print sticky top-0 z-30 border-b border-line bg-deep">
-        <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-3 px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
-          <NavLink to="/recettes" className="flex min-h-12 items-center gap-3 rounded-xl focus-visible:outline-2 focus-visible:outline-gold">
-            <img src="/icons/logo.svg" alt="" width={44} height={44} className="size-11 rounded-xl" />
-            <span className="font-display text-2xl font-semibold">MiamBox</span>
+    <div className="min-h-dvh">
+      <header className={`no-print z-30 flex items-center justify-between px-3 ${cover ? "absolute inset-x-0 top-0 bg-transparent" : "sticky top-0 border-b border-line bg-deep"}`}>
+        <button
+          type="button"
+          className="flex size-11 items-center justify-center rounded-full text-ink-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-gold"
+          aria-label="Ouvrir le menu"
+          onClick={() => setOpen(true)}
+        >
+          <Menu aria-hidden className="size-5" />
+        </button>
+        {!cover && (
+          <NavLink to="/" className="font-display text-lg font-semibold focus-visible:outline-2 focus-visible:outline-gold">
+            MiamBox
           </NavLink>
-          <nav aria-label="Sections" className="hidden lg:block">
-            <ul className="flex items-center gap-1">
-              {NAV.map((item) => (
-                <li key={item.to}>
-                  <NavItem item={item} badge={item.to === "/famille" && incoming.length > 0} />
-                </li>
-              ))}
-            </ul>
-          </nav>
-          <div className="flex items-center gap-1">
-            <button type="button" className="flex size-11 items-center justify-center rounded-xl text-ink-soft hover:bg-surface hover:text-ink focus-visible:outline-2 focus-visible:outline-gold" aria-label={THEME_LABEL[setting]} onClick={cycle}>
-              <ThemeIcon aria-hidden className="size-5" />
-            </button>
-            <NavLink to="/compte" aria-label="Compte" className="flex size-11 items-center justify-center rounded-xl text-ink-soft hover:bg-surface hover:text-ink focus-visible:outline-2 focus-visible:outline-gold">
-              <CircleUser aria-hidden className="size-6" />
-            </NavLink>
-          </div>
-        </div>
-        {!online && (
-          <p className="flex items-center justify-center gap-2 bg-gold-soft px-4 py-2 text-sm text-ink">
-            <CloudOff aria-hidden className="size-4" />
-            Hors ligne : les recettes déjà ouvertes restent disponibles.
-          </p>
         )}
+        <span className="size-11" />
       </header>
+      {!online && (
+        <p className="no-print flex items-center justify-center gap-2 bg-gold-soft px-4 py-2 text-sm text-ink">
+          <CloudOff aria-hidden className="size-4" />
+          Hors ligne : les recettes déjà ouvertes restent disponibles.
+        </p>
+      )}
       <Outlet />
       <WelcomeSeed />
-      <nav aria-label="Sections" className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-line bg-deep pb-[env(safe-area-inset-bottom)] lg:hidden">
-        <ul className="mx-auto grid max-w-2xl grid-cols-5">
-          {NAV.map((item) => (
-            <li key={item.to}>
-              <NavItem item={item} compact badge={item.to === "/famille" && incoming.length > 0} />
-            </li>
-          ))}
-        </ul>
-      </nav>
-    </div>
-  );
-}
-
-function NavItem({ item, compact = false, badge = false }: { item: (typeof NAV)[number]; compact?: boolean; badge?: boolean }) {
-  const Icon = item.icon;
-  return (
-    <NavLink
-      to={item.to}
-      className={({ isActive }) =>
-        `relative flex min-h-16 flex-col items-center justify-center gap-1 rounded-xl text-xs focus-visible:outline-2 focus-visible:outline-gold ${
-          compact ? "" : "min-h-11 flex-row gap-2 px-3 text-base"
-        } ${isActive ? "font-semibold text-gold" : "text-ink-soft hover:text-ink"}`
-      }
-    >
-      {({ isActive }) => (
-        <>
-          {compact && isActive && <span aria-hidden className="absolute inset-x-1/4 top-0 h-0.5 rounded-full bg-gold-solid" />}
-          <Icon aria-hidden className={compact ? "size-6" : "size-5"} strokeWidth={isActive ? 2.4 : 1.8} />
-          {item.label}
-          {badge && <span aria-label="Invitation en attente" className="absolute top-2 right-3 size-2 rounded-full bg-gold-solid" />}
-        </>
+      {open && (
+        <div className="no-print fixed inset-0 z-50 flex" role="presentation">
+          <button type="button" className="absolute inset-0 bg-[var(--overlay)]" aria-label="Fermer le menu" onClick={() => setOpen(false)} />
+          <nav aria-label="Menu" className="relative flex h-full w-[min(20rem,88vw)] flex-col gap-2 bg-deep p-4 pt-[max(1rem,env(safe-area-inset-top))] shadow-2xl">
+            <div className="flex items-center justify-between">
+              <p className="font-display text-2xl">MiamBox</p>
+              <button type="button" className="flex size-11 items-center justify-center rounded-full" aria-label="Fermer" onClick={() => setOpen(false)}>
+                <X aria-hidden className="size-5" />
+              </button>
+            </div>
+            <ul className="mt-4 flex flex-col">
+              {LINKS.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <li key={item.to}>
+                    <NavLink
+                      to={item.to}
+                      className={({ isActive }) => `flex min-h-12 items-center gap-3 rounded-xl px-3 ${isActive ? "bg-gold-soft font-semibold text-gold" : "text-ink"}`}
+                    >
+                      <Icon aria-hidden className="size-5" />
+                      {item.label}
+                      {item.to === "/famille" && incoming.length > 0 && <span className="ml-auto size-2 rounded-full bg-gold-solid" aria-label="Invitation en attente" />}
+                    </NavLink>
+                  </li>
+                );
+              })}
+            </ul>
+            <button type="button" className="mt-auto flex min-h-12 items-center gap-3 rounded-xl px-3 text-ink" aria-label={THEME_LABEL[setting]} onClick={cycle}>
+              <ThemeIcon aria-hidden className="size-5" />
+              {setting === "light" ? "Thème clair" : setting === "dark" ? "Thème sombre" : "Thème du système"}
+            </button>
+          </nav>
+        </div>
       )}
-    </NavLink>
+    </div>
   );
 }

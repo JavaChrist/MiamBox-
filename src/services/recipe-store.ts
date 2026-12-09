@@ -3,7 +3,7 @@ import { collection, deleteDoc, doc, getDocs, setDoc, writeBatch, type DocumentD
 import { createId } from "@/lib/id";
 import { compressImage } from "@/lib/image";
 import { SEED_RECIPES } from "@/lib/seed";
-import type { Ingredient, Recipe, RecipeMeta, Step } from "@/lib/types";
+import type { Cost, Difficulty, Ingredient, Recipe, RecipeMeta, Step } from "@/lib/types";
 import { AppError } from "./errors";
 import { requireBucket, requireDb } from "./firebase";
 import { recipeToData } from "./mappers";
@@ -18,6 +18,9 @@ export interface RecipeSave {
   steps: Step[];
   prepMinutes: number | null;
   cookMinutes: number | null;
+  restMinutes: number | null;
+  difficulty: Difficulty | null;
+  cost: Cost | null;
   tags: string[];
   shared: boolean;
   photoFile: File | null;
@@ -110,9 +113,12 @@ export async function saveRecipe(uid: string, familyId: string | null, existing:
       .map((item) => ({ ...item, name: item.name.trim(), unit: item.unit.trim() })),
     steps: input.steps
       .filter((item) => item.text.trim())
-      .map((item) => ({ ...item, text: item.text.trim(), restMinutes: item.restMinutes && item.restMinutes > 0 ? Math.round(item.restMinutes) : null })),
+      .map((item) => ({ ...item, text: item.text.trim(), restMinutes: null })),
     prepMinutes: input.prepMinutes && input.prepMinutes > 0 ? Math.round(input.prepMinutes) : null,
     cookMinutes: input.cookMinutes && input.cookMinutes > 0 ? Math.round(input.cookMinutes) : null,
+    restMinutes: input.restMinutes && input.restMinutes > 0 ? Math.round(input.restMinutes) : null,
+    difficulty: input.difficulty,
+    cost: input.cost,
     tags: [...new Set(input.tags.map((tag) => tag.trim()).filter(Boolean))].slice(0, 12),
     createdAt: existing?.createdAt ?? now,
     updatedAt: now,
@@ -164,7 +170,16 @@ export async function renameCategoryRecipes(uid: string, familyId: string | null
 }
 
 export async function clearCategoryRecipes(uid: string, familyId: string | null, categoryId: string): Promise<void> {
-  await rewriteCategory(uid, familyId, categoryId, { categoryId: null, categoryName: "Sans catégorie" });
+  await rewriteCategory(uid, familyId, categoryId, { categoryId: null, categoryName: "Sans section" });
+}
+
+export async function moveCategoryRecipes(
+  uid: string,
+  familyId: string | null,
+  categoryId: string,
+  next: { categoryId: string | null; categoryName: string },
+): Promise<void> {
+  await rewriteCategory(uid, familyId, categoryId, next);
 }
 
 export async function seedExampleRecipes(uid: string, existingIds: Set<string>): Promise<number> {

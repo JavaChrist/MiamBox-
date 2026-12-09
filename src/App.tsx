@@ -7,10 +7,11 @@ import { FridgeScreen } from "@/features/fridge/FridgeScreen";
 import { ImportScreen } from "@/features/import/ImportScreen";
 import { MenuScreen } from "@/features/menu/MenuScreen";
 import { PlannerScreen } from "@/features/planner/PlannerScreen";
-import { CategoryManager } from "@/features/recipes/CategoryManager";
+import { Cover } from "@/features/book/Cover";
+import { Book } from "@/features/book/Book";
+import { SectionManager } from "@/features/book/SectionManager";
 import { RecipeDetail } from "@/features/recipes/RecipeDetail";
 import { RecipeForm } from "@/features/recipes/RecipeForm";
-import { RecipeList } from "@/features/recipes/RecipeList";
 import { SetupScreen } from "@/features/setup/SetupScreen";
 import { ShoppingScreen } from "@/features/shopping/ShoppingScreen";
 import { AuthProvider, needsEmailVerification, useAuth } from "@/services/auth";
@@ -40,12 +41,14 @@ function Gate() {
         <PlansProvider>
           <Routes>
             <Route element={<Layout />}>
-              <Route index element={<Navigate to="/recettes" replace />} />
-              <Route path="recettes" element={<RecipeList />} />
+              <Route index element={<Cover />} />
+              <Route path="livre/:sectionId?" element={<Book />} />
+              <Route path="sections" element={<SectionManager />} />
+              <Route path="recettes" element={<Navigate to="/livre" replace />} />
               <Route path="recettes/nouvelle" element={<RecipeForm />} />
               <Route path="recettes/:id" element={<RecipeDetail />} />
               <Route path="recettes/:id/modifier" element={<RecipeForm />} />
-              <Route path="categories" element={<CategoryManager />} />
+              <Route path="categories" element={<Navigate to="/sections" replace />} />
               <Route path="importer" element={<ImportScreen />} />
               <Route path="frigo" element={<FridgeScreen />} />
               <Route path="menu" element={<MenuScreen />} />

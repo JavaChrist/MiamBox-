@@ -1,14 +1,16 @@
 import { doc, updateDoc } from "firebase/firestore";
 import { useEffect, useRef } from "react";
+import { useLocation } from "react-router";
 import { useAuth } from "@/services/auth";
 import { db } from "@/services/firebase";
 import { useLibrary } from "@/services/library";
-import { ensureDefaultCategories } from "@/services/profile";
+import { ensureBook } from "@/services/profile";
 import { useModal } from "@/ui/modal/ModalProvider";
 
 const asked = new Set<string>();
 
 export function WelcomeSeed() {
+  const location = useLocation();
   const { user, profile } = useAuth();
   const library = useLibrary();
   const modal = useModal();
@@ -16,7 +18,7 @@ export function WelcomeSeed() {
   libraryRef.current = library;
 
   useEffect(() => {
-    if (!db || !user || !profile || profile.seedPrompted || library.loading || library.recipes.length > 0 || asked.has(user.uid)) return;
+    if (location.pathname === "/" || !db || !user || !profile || profile.seedPrompted || library.loading || library.recipes.length > 0 || asked.has(user.uid)) return;
       asked.add(user.uid);
     const uid = user.uid;
     void (async () => {
@@ -28,11 +30,11 @@ export function WelcomeSeed() {
       });
       await updateDoc(doc(db, "users", uid), { seedPrompted: true });
       if (accepted) {
-        await ensureDefaultCategories(uid);
+        await ensureBook(uid);
         await libraryRef.current.seedExamples();
       }
     })();
-  }, [library.loading, library.recipes.length, modal, profile, user]);
+  }, [library.loading, library.recipes.length, location.pathname, modal, profile, user]);
 
   return null;
 }

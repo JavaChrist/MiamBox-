@@ -7,7 +7,7 @@ Le socle reprend les habitudes de [GéoFR](https://github.com/JavaChrist/geo-eur
 ## Fonctions
 
 - Compte : e-mail et mot de passe (avec confirmation de l'adresse et réinitialisation), Google, Apple.
-- Catégories par défaut, renommables et supprimables. La suppression passe par une modale et range les recettes concernées dans « Sans catégorie ».
+- Le livre s'ouvre comme un classeur : couverture, intercalaires (sections et sous-sections), sommaire, puis la page recette. Les sections se créent, se renomment et se suppriment dans l'application.
 - Recettes : titre, catégorie, photo (appareil ou fichier, compressée), personnes, ingrédients, étapes, préparation, cuisson, repos affiché sur l'étape (sans minuteur), étiquettes de régime et d'allergènes, favori, note et appréciation personnelles.
 - Le nombre de personnes recalcule les quantités affichées.
 - Recherche, filtres par catégorie, étiquette et favoris.

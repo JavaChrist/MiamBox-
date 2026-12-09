@@ -19,18 +19,20 @@ export const ALLERGEN_TAGS = [
 
 export const KNOWN_TAGS = [...DIET_TAGS, ...ALLERGEN_TAGS];
 
-export const DEFAULT_CATEGORIES = [
-  "Entrées",
-  "Soupes",
-  "Viandes",
-  "Poissons",
-  "Accompagnements",
-  "Desserts",
-  "Gâteaux",
-  "Spécialités",
-  "Gâteaux de Noël",
-  "Pâtisserie (tartes et gâteaux)",
+export const DIFFICULTIES = [
+  { id: "facile", label: "Facile" },
+  { id: "moyen", label: "Moyen" },
+  { id: "difficile", label: "Difficile" },
 ] as const;
+
+export const COSTS = [
+  { id: "bon-marche", label: "Bon marché" },
+  { id: "moyen", label: "Moyen" },
+  { id: "cher", label: "Cher" },
+] as const;
+
+export type Difficulty = (typeof DIFFICULTIES)[number]["id"];
+export type Cost = (typeof COSTS)[number]["id"];
 
 export const UNIT_SUGGESTIONS = ["g", "kg", "ml", "cl", "l", "c. à s.", "c. à c.", "pièce", "gousse", "tranche", "pincée", "sachet"];
 
@@ -71,6 +73,9 @@ export interface Recipe {
   steps: Step[];
   prepMinutes: number | null;
   cookMinutes: number | null;
+  restMinutes: number | null;
+  difficulty: Difficulty | null;
+  cost: Cost | null;
   tags: string[];
   createdAt: number;
   updatedAt: number;
@@ -85,6 +90,7 @@ export interface RecipeMeta {
 export interface Category {
   id: string;
   name: string;
+  parentId: string | null;
   sortOrder: number;
 }
 
@@ -172,6 +178,9 @@ export interface RecipeDraft {
   servings: number;
   prepMinutes: number | null;
   cookMinutes: number | null;
+  restMinutes: number | null;
+  difficulty: Difficulty;
+  cost: Cost;
   ingredients: Ingredient[];
   steps: Step[];
   tags: string[];

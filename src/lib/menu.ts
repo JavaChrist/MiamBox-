@@ -19,6 +19,7 @@ const ROLE_LABEL: Record<MenuRole, string> = {
 const SERVICE_ORDER: MenuRole[] = ["entree", "plat", "dessert", "autre"];
 
 export function restMinutes(recipe: Recipe): number {
+  if (recipe.restMinutes != null && recipe.restMinutes > 0) return recipe.restMinutes;
   return recipe.steps.reduce((sum, step) => sum + (step.restMinutes ?? 0), 0);
 }
 

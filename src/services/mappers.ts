@@ -1,5 +1,6 @@
 import type { DocumentData } from "firebase/firestore";
-import type { Category, Family, FamilyMember, Ingredient, Invitation, MenuState, Recipe, RecipeMeta, ShoppingState, Step, UserProfile, WeekState } from "@/lib/types";
+import type { Category, Cost, Difficulty, Family, FamilyMember, Ingredient, Invitation, MenuState, Recipe, RecipeMeta, ShoppingState, Step, UserProfile, WeekState } from "@/lib/types";
+import { COSTS, DIFFICULTIES } from "@/lib/types";
 import { EMPTY_MENU, EMPTY_SHOPPING, MENU_ROLES, MEALS } from "@/lib/types";
 
 function numberOrNull(value: unknown): number | null {
@@ -57,6 +58,9 @@ export function recipeFrom(id: string, data: DocumentData): Recipe {
     steps: Array.isArray(data.steps) ? data.steps.map(stepFrom).filter((item): item is Step => Boolean(item)) : [],
     prepMinutes: numberOrNull(data.prepMinutes),
     cookMinutes: numberOrNull(data.cookMinutes),
+    restMinutes: numberOrNull(data.restMinutes),
+    difficulty: asDifficulty(data.difficulty),
+    cost: asCost(data.cost),
     tags: Array.isArray(data.tags) ? data.tags.map((tag) => String(tag)).filter(Boolean) : [],
     createdAt: Number(data.createdAt ?? 0),
     updatedAt: Number(data.updatedAt ?? 0),
@@ -68,7 +72,20 @@ export function recipeToData(recipe: Omit<Recipe, "id">): DocumentData {
 }
 
 export function categoryFrom(id: string, data: DocumentData): Category {
-  return { id, name: String(data.name ?? ""), sortOrder: Number(data.sortOrder ?? 0) };
+  return {
+    id,
+    name: String(data.name ?? ""),
+    parentId: data.parentId ? String(data.parentId) : null,
+    sortOrder: Number(data.sortOrder ?? 0),
+  };
+}
+
+function asDifficulty(value: unknown): Difficulty | null {
+  return DIFFICULTIES.some((item) => item.id === value) ? (value as Difficulty) : null;
+}
+
+function asCost(value: unknown): Cost | null {
+  return COSTS.some((item) => item.id === value) ? (value as Cost) : null;
 }
 
 export function metaFrom(data: DocumentData | undefined): RecipeMeta {
