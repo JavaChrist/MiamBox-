@@ -2,7 +2,7 @@ import { spawn } from "node:child_process";
 import { rm } from "node:fs/promises";
 
 const outDir = new URL("../.api-dist/", import.meta.url);
-const entries = ["api/health.js", "api/extract.js", "api/suggest.js", "api/import-url.js"];
+const entries = ["api/health.js", "api/extract.js", "api/suggest.js", "api/import-url.js", "api/shortcut-import.js"];
 
 function run(command, args) {
   return new Promise((resolve, reject) => {

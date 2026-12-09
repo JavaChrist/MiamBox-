@@ -1,5 +1,7 @@
 import { cert, getApps, initializeApp, type App } from "firebase-admin/app";
 import { getAuth, type Auth } from "firebase-admin/auth";
+import { getFirestore, type Firestore } from "firebase-admin/firestore";
+import { getStorage } from "firebase-admin/storage";
 import { readEnvValue, readPrivateKey } from "../../src/lib/env-value.js";
 import { HttpError } from "./http.js";
 
@@ -33,6 +35,14 @@ function adminApp(): App {
 
 export function adminAuth(): Auth {
   return getAuth(adminApp());
+}
+
+export function adminFirestore(): Firestore {
+  return getFirestore(adminApp());
+}
+
+export function adminRecipeBucket() {
+  return getStorage(adminApp()).bucket("miambox-ae4c4.firebasestorage.app");
 }
 
 export function adminReady(): { ok: boolean; detail: string } {

@@ -187,6 +187,27 @@ service cloud.firestore {
       match /weeks/{weekId} {
         allow read, write: if isUser(uid);
       }
+
+      // Empreinte du jeton d'import iPhone. Le secret n'est jamais stocké.
+      match /private/importToken {
+        allow read: if isUser(uid);
+        allow create, update: if isUser(uid)
+          && request.resource.data.keys().hasOnly(['tokenHash', 'createdAt'])
+          && request.resource.data.tokenHash is string
+          && request.resource.data.tokenHash.matches('^[a-f0-9]{64}$')
+          && request.resource.data.createdAt is number;
+        allow delete: if isUser(uid);
+      }
+    }
+
+    match /importTokens/{tokenHash} {
+      allow create: if signedIn()
+        && tokenHash.matches('^[a-f0-9]{64}$')
+        && request.resource.data.keys().hasOnly(['uid', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.createdAt is number;
+      allow read, delete: if signedIn() && resource.data.uid == request.auth.uid;
+      allow update: if false;
     }
 
     match /families/{fid} {

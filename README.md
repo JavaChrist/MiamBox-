@@ -1,73 +1,95 @@
 # MiamBox
 
-Livre de recettes familial. Chaque personne a son livre. Une recette peut être partagée avec la famille : elle devient alors visible et modifiable par les membres. L'application est une PWA (installable, recettes consultables hors ligne), en français, avec un thème clair, un thème sombre, ou le réglage du système.
+MiamBox est le livre de recettes de la famille. Chacun a le sien. On le feuillette comme un classeur : une couverture, des intercalaires, puis la fiche. Une recette peut rester privée ou être partagée. L'application s'installe sur le téléphone, se lit hors ligne, et parle français.
 
-Le socle reprend les habitudes de [GéoFR](https://github.com/JavaChrist/geo-europe) : React, Firebase, modales dans les couleurs de l'application (jamais `window.alert`), et une proposition de mise à jour quand une nouvelle version est prête. Ici le bundler est Vite, et le service worker vient de `vite-plugin-pwa`.
+Le site public est [miam-box.vercel.app](https://miam-box.vercel.app).
 
-## Fonctions
+## Le livre
 
-- Compte : e-mail et mot de passe (avec confirmation de l'adresse et réinitialisation), Google, Apple.
-- Le livre s'ouvre comme un classeur : couverture, intercalaires (sections et sous-sections), sommaire, puis la page recette. Les sections se créent, se renomment et se suppriment dans l'application.
-- Recettes : titre, catégorie, photo (appareil ou fichier, compressée), personnes, ingrédients, étapes, préparation, cuisson, repos affiché sur l'étape (sans minuteur), étiquettes de régime et d'allergènes, favori, note et appréciation personnelles.
-- Le nombre de personnes recalcule les quantités affichées.
-- Recherche, filtres par catégorie, étiquette et favoris.
-- Import : texte collé, fichier `.txt` ou PDF (le PDF est lu dans le navigateur), ou adresse web. La page est lue par une fonction serveur : JSON-LD `schema.org/Recipe` s'il est présent, sinon extraction par l'assistant. Rien n'est enregistré avant relecture.
-- Idée à partir du frigo, à relire puis à enregistrer.
-- Menu (entrée, plat, dessert…), nombre de convives global ou par recette, temps total et ordre suggéré.
-- Semaine : recettes assignées aux repas, qui peut alimenter la liste de courses.
-- Liste de courses : quantités mises à l'échelle, ingrédients identiques fusionnés (unités normalisées), articles déjà à la maison, ajouts manuels, cases à cocher, PDF et impression. Enregistrée dans Firestore.
-- Famille : création, invitation par e-mail (stockée dans Firestore, visible à la connexion avec cette adresse), partage des recettes. L'envoi d'un vrai e-mail n'est pas branché.
-- Six recettes françaises d'exemple, proposées au premier livre vide, et réimportables depuis le compte.
-- Export JSON du livre.
+- **Couverture.** L'accueil salue par le prénom (« Bonjour Camille »). Ouvrir entre dans le livre.
+- **Le Livre.** Intercalaires des grandes sections (Entrées, Plats, Pâtisserie…), puis les sous-sections. La recherche et les filtres (étiquette, favori, tout le livre) vivent ici.
+- **Sections.** On crée, renomme, supprime, replie et réordonne les intercalaires. Les parents se déplacent entre eux, les sous-sections dans leur parent. L'ordre est celui des onglets, des menus et de la liste du formulaire.
+- **Fiche recette.** Présentation proche d'un grand site de cuisine : photo, temps, portions, difficulté, coût, ingrédients en liste ou en grille, étapes numérotées, étiquettes de régime et d'allergènes, notes et étoiles personnelles. Les listes montrent une vignette, ou une icône si la photo manque.
+- **PDF.** Imprimer produit une page A4 : logo, titre, photo, méta, ingrédients, étapes, notes, étiquettes, numéros de page. Sur ordinateur, la liste de courses ouvre le dialogue d'impression. Sur iPhone (application installée ou écran tactile), le PDF part dans la feuille de partage.
 
-## Prérequis
+## Importer
 
-- Node.js 22 ou plus récent
-- Un projet [Firebase](https://console.firebase.google.com/)
-- Un compte [Vercel](https://vercel.com/) relié au dépôt GitHub
-- Une clé API xAI pour l'assistant (`XAI_API_KEY`)
+Rien n'est enregistré avant une relecture.
 
-## Installation locale
+- **Adresse.** La page est lue par le serveur. S'il y a un JSON-LD `schema.org/Recipe` (comme sur Marmiton), il est utilisé tel quel. Sinon l'assistant en tire une recette.
+- **Texte collé.** On peut joindre une photo (`image/*`, y compris HEIC). Elle est réduite comme sur la fiche, puis enregistrée dans `users/{uid}/photos/{id}.jpg`. Une image collée depuis le presse-papiers est acceptée. Après l'enregistrement, **Importer une autre recette** vide le formulaire pour enchaîner.
+- **Fichier.** `.txt` ou PDF. Le PDF est lu sur l'appareil : seul le texte part vers l'assistant.
+- **Raccourci iPhone.** Depuis Notes, Partager, **Envoyer à MiamBox**. Le mode d'emploi est dans Compte et dans `docs/raccourci-iphone.md`. Le jeton ne s'affiche qu'une fois. Seule son empreinte est gardée.
+
+## Au quotidien
+
+- **Assistant Grok.** Il structure un texte, une page sans données schema.org, ou une idée à partir du frigo. Il propose aussi le type de repas (petit-déjeuner, déjeuner, goûter, dîner).
+- **Menu.** Entrée, plat, dessert, nombre de convives, temps total.
+- **Frigo.** On liste ce qu'il reste. L'assistant propose une recette à relire.
+- **Semaine.** Petit-déjeuner, déjeuner, goûter, dîner. Les suggestions suivent le type de repas (pas de viande au petit-déjeuner, les douceurs au goûter). **Afficher toutes les recettes** enlève le filtre. La semaine peut remplir la liste de courses.
+- **Courses.** Quantités à l'échelle, mêmes ingrédients fusionnés. **Déjà à la maison** sort l'article de la liste et le garde dans un bloc replié. **Vider la liste** retire ce qu'il reste à acheter, après confirmation. Les articles déjà à la maison restent.
+- **Famille.** Création, invitation par l'adresse exacte du compte, recettes partagées lisibles et modifiables par les membres. La photo reste dans l'espace de l'auteur : le livre partagé en garde le lien. L'e-mail d'invitation n'est pas envoyé : la personne la voit en se connectant.
+- **Compte.** Nom affiché, photo de profil (512 px, sinon la photo Google, sinon les initiales), jeton du raccourci, export JSON, diagnostic (domaine, e-mail, Storage, lecture et écriture du profil).
+
+## Connexion et apparence
+
+E-mail et mot de passe (adresse à confirmer), Google, Apple. Thème clair, sombre, ou celui du système. Installable : sur iPhone, Partager puis Sur l'écran d'accueil ; sur Android, Installer l'application. Au déploiement suivant, une modale propose **Mettre à jour** ou **Plus tard**.
+
+## Technique
+
+React, TypeScript, Vite, Tailwind. Firebase Authentication, Firestore (base `(default)`, région `europe-west9`) et Storage (`miambox-ae4c4.firebasestorage.app`). Les fonctions serveur sont dans `/api` sur Vercel. L'assistant est Grok, via l'API xAI compatible OpenAI (`https://api.x.ai/v1/chat/completions`).
+
+### En local
+
+Node.js 22 ou plus récent.
 
 ```bash
 npm install
 cp .env.example .env.local
-```
-
-Renseignez `.env.local` (voir plus bas), puis :
-
-```bash
 npm run dev
 ```
 
-L'application est sur `http://localhost:5173`. Les routes `/api/extract`, `/api/suggest` et `/api/import-url` sont servies par Vite en développement, avec les mêmes variables que Vercel. Sans Firebase, l'écran d'accueil explique quelles variables manquent.
+L'application est sur `http://localhost:5173`. Sans Firebase, l'écran d'accueil liste les variables manquantes.
 
 ```bash
-npm run check    # lint, types, tests, absence d'emoji
+npm run check      # lint, types, tests, absence d'emoji, chargement ESM des fonctions /api
+npm run check:api  # compile /api et importe chaque entrée, dont shortcut-import
 npm run build
 npm run preview
 ```
 
-Émulateurs Firebase (Java requis) :
+Émulateurs (Java requis) :
 
 ```bash
 npx firebase-tools emulators:start --project demo-miambox
 ```
 
-Dans `.env.local`, mettez `VITE_FIREBASE_EMULATORS=1` et un `VITE_FIREBASE_PROJECT_ID` identique (`demo-miambox`). Les autres clés `VITE_FIREBASE_*` peuvent être des valeurs factices : le navigateur parle aux émulateurs.
+Dans `.env.local`, `VITE_FIREBASE_EMULATORS=1` et le même `VITE_FIREBASE_PROJECT_ID`. Les autres clés web peuvent être factices.
 
-## Configurer Firebase
+### Variables
 
-1. Créez un projet Firebase.
-2. Ajoutez une application Web. Copiez la configuration dans les variables `VITE_FIREBASE_*` (voir le tableau plus bas). Le bucket Storage est indispensable pour les photos.
-3. **Authentication → Sign-in method**
-   - Activez **E-mail/Mot de passe**.
-   - Activez **Google**. Le domaine autorisé doit inclure `localhost` et le domaine Vercel.
-   - Activez **Apple** en suivant la section dédiée.
-4. Créez une base **Firestore** (mode production : les règles du dépôt refusent tout ce qui n'est pas prévu).
-5. Activez **Storage** : bouton Get Started. Sans cette étape, le bucket n'existe pas et les photos ne partent pas. Les recettes sans photo restent enregistrées.
-6. Dans Paramètres du projet → Comptes de service, générez une clé privée pour le SDK Admin. Elle sert uniquement aux fonctions `/api`. Ne la commitez pas.
-7. Déployez les règles et les index :
+Noms seulement. Les valeurs restent dans `.env.local` ou dans Vercel, jamais dans le dépôt. Un import `.env` peut garder des guillemets et des `\n` littéraux : le serveur les nettoie.
+
+| Nom | Rôle |
+| --- | --- |
+| `VITE_FIREBASE_API_KEY` | Clé web |
+| `VITE_FIREBASE_AUTH_DOMAIN` | Domaine Auth |
+| `VITE_FIREBASE_PROJECT_ID` | Projet |
+| `VITE_FIREBASE_STORAGE_BUCKET` | Bucket des photos |
+| `VITE_FIREBASE_MESSAGING_SENDER_ID` | Sender ID |
+| `VITE_FIREBASE_APP_ID` | App ID |
+| `VITE_FIREBASE_EMULATORS` | `1` en local, vide en production |
+| `FIREBASE_ADMIN_PROJECT_ID` | Admin, serveur |
+| `FIREBASE_ADMIN_CLIENT_EMAIL` | Admin, serveur |
+| `FIREBASE_ADMIN_PRIVATE_KEY` | Admin, serveur |
+| `XAI_API_KEY` | Assistant |
+| `XAI_MODEL` | Modèle, défaut `grok-4.7` |
+
+`GET /api/health` dit quelles variables sont présentes, sans jamais les renvoyer.
+
+### Déployer
+
+Pousser sur `main` déclenche Vercel (site et `/api`). Les règles Firebase se déploient à part :
 
 ```bash
 npx firebase-tools login
@@ -75,96 +97,6 @@ npx firebase-tools use miambox-ae4c4
 npx firebase-tools deploy --only firestore:rules,firestore:indexes,storage
 ```
 
-Pour le projet de production, la base Firestore doit déjà exister en mode production (règles verrouillées). Ne la recréez pas si elle est là. Une région courante pour une famille en France est `eur3`. Dans Authentication → Settings → Authorized domains, `miam-box.vercel.app` doit figurer. Un utilisateur ajouté à la main dans la console a le mot de passe saisi à ce moment-là, et l'adresse n'est confirmée que si la case E-mail vérifié est cochée. L'écran Compte, et l'écran de connexion, ont un diagnostic : domaine, fournisseur e-mail, lecture et écriture du profil.
+Firestore est en `europe-west9`. Storage se crée avec Get Started avant le premier déploiement de `storage.rules`. Le domaine `miam-box.vercel.app` doit figurer dans Authentication, Settings, Authorized domains.
 
-Les fichiers sont `firestore.rules`, `firestore.indexes.json`, `storage.rules` et `firebase.json`.
-
-Règles, en résumé :
-
-- le document `users/{uid}` et ses recettes, catégories, notes, menu, semaines et liste de courses ne sont lisibles que par cette personne ;
-- une recette privée vit dans `users/{uid}/recipes` ;
-- une recette partagée vit dans `families/{id}/recipes`, lisible et modifiable par les membres ;
-- le favori, la note et l'appréciation restent dans `users/{uid}/meta`, même pour une recette partagée ;
-- on ne lit ni n'accepte une invitation sans une adresse confirmée (`email_verified` dans le jeton) : un compte e-mail/mot de passe non vérifié ne peut pas rejoindre une famille ;
-- les photos privées sont sous `users/{uid}/photos`, les photos partagées sous `families/{id}/photos`.
-
-## Connexion avec Apple
-
-Il faut un compte [Apple Developer](https://developer.apple.com/account/) (programme payant).
-
-1. **Identifiers → Services IDs** : créez un Services ID, par exemple `com.exemple.miambox.signin`. C'est l'identifiant que Firebase appelle « Services ID ».
-2. Activez **Sign in with Apple** sur ce Services ID. Domaines : le domaine de production (`miambox.vercel.app` ou le vôtre) et, si vous testez en dehors de l'émulateur, le domaine d'authentification Firebase (`<projet>.firebaseapp.com`). URL de retour : `https://<projet>.firebaseapp.com/__/auth/handler`.
-3. **Keys** : créez une clé avec Sign in with Apple, téléchargez le fichier `.p8` (une seule fois). Notez le Key ID et le Team ID.
-4. Dans Firebase → Authentication → Apple : renseignez le Services ID, le Team ID, le Key ID et le contenu de la clé privée.
-5. Dans l'application Web Firebase, le domaine Vercel doit figurer dans les domaines autorisés.
-
-Apple ne transmet le nom qu'à la première autorisation. L'adresse peut être un relais `privaterelay.appleid.com` : l'invitation familiale doit utiliser **exactement** l'adresse du compte (affichée sur l'écran Famille). Sans adresse dans le jeton, l'invitation ne peut pas être acceptée.
-
-Un compte créé avec une adresse et un mot de passe doit ouvrir le lien de confirmation avant d'entrer dans le livre. Google et Apple sont déjà confirmés par leur fournisseur. Dans l'émulateur Auth, aucun e-mail n'est envoyé : ouvrez l'interface des émulateurs, marquez l'adresse comme vérifiée, puis choisissez « J'ai confirmé ».
-
-## Variables d'environnement
-
-Localement : `.env.local`. Sur Vercel : Project Settings → Environment Variables (Production, et Preview si besoin).
-
-| Variable | Où | Rôle |
-| --- | --- | --- |
-| `VITE_FIREBASE_API_KEY` | public | Clé web Firebase |
-| `VITE_FIREBASE_AUTH_DOMAIN` | public | `<projet>.firebaseapp.com` |
-| `VITE_FIREBASE_PROJECT_ID` | public | Identifiant du projet |
-| `VITE_FIREBASE_STORAGE_BUCKET` | public | Bucket des photos |
-| `VITE_FIREBASE_MESSAGING_SENDER_ID` | public | Sender ID (config web) |
-| `VITE_FIREBASE_APP_ID` | public | App ID web |
-| `VITE_FIREBASE_EMULATORS` | local | `1` pour les émulateurs, vide en production |
-| `FIREBASE_ADMIN_PROJECT_ID` | secret | Vérification du jeton dans `/api` |
-| `FIREBASE_ADMIN_CLIENT_EMAIL` | secret | Compte de service |
-| `FIREBASE_ADMIN_PRIVATE_KEY` | secret | Clé privée. Un import `.env` peut garder les guillemets et les `\n` littéraux : le serveur les corrige |
-| `XAI_API_KEY` | secret | Clé xAI. Sans elle, l'import et le frigo répondent que l'assistant n'est pas configuré |
-| `XAI_MODEL` | serveur | Identifiant du modèle, sans guillemets. Défaut : `grok-4.7` |
-
-Un import de `.env.local` dans Vercel conserve parfois les guillemets autour des valeurs et écrit la clé privée avec des `\n` au lieu de vrais retours à la ligne. Le serveur retire une paire de guillemets, les espaces, et convertit `\n`. `XAI_MODEL` doit rester l'identifiant public `grok-4.7` (pas `"grok-4.7"`).
-
-`GET /api/health` indique quelles variables sont présentes et si Firebase Admin s'initialise, sans renvoyer de secret. Les fonctions `/api` vérifient le jeton Firebase : un visiteur anonyme ne peut pas appeler l'assistant. L'API est celle d'xAI, compatible OpenAI, à `https://api.x.ai/v1/chat/completions`.
-
-## Déployer sur Vercel
-
-1. Poussez le dépôt sur GitHub.
-2. Vercel → Add New → Project → importez le dépôt.
-3. Framework : Vite. Build : `npm run build`. Dossier de sortie : `dist`. `vercel.json` le précise déjà.
-4. Ajoutez les variables ci-dessus, puis déployez.
-5. Dans Firebase Authentication, ajoutez le domaine Vercel (`*.vercel.app` et le domaine définitif) aux domaines autorisés.
-6. Redéployez les règles si le projet Firebase vient d'être créé.
-
-Les fonctions vivent dans `/api` (`extract`, `suggest`, `import-url`, `health`). Ce ne sont pas des routes du routeur React.
-
-## Installer sur un téléphone
-
-Une fois le site en HTTPS :
-
-- **Android (Chrome)** : menu du navigateur → Installer l'application, ou Ajouter à l'écran d'accueil.
-- **iPhone (Safari)** : bouton Partager → Sur l'écran d'accueil.
-
-L'icône, le nom MiamBox et le plein écran viennent du manifeste. Au prochain déploiement, une modale propose **Mettre à jour** ou **Plus tard**. Les recettes déjà ouvertes restent lisibles hors ligne grâce au cache Firestore et au service worker (l'envoi d'une nouvelle photo demande le réseau).
-
-## Icônes
-
-Les fichiers ci-dessous sont les icônes de l'application (toque, livre ouvert, mot MiamBox). Les noms restent ceux-ci :
-
-| Fichier | Taille | Usage |
-| --- | --- | --- |
-| `public/favicon.svg` | 96×96 dans un SVG léger | Onglet (navigateurs récents) |
-| `public/favicon.ico` | 16×16, 32×32 et 48×48 | Onglet (navigateurs plus anciens) |
-| `public/apple-touch-icon.png` | 180×180 | Écran d'accueil iOS |
-| `public/icons/logo.svg` | 192×192 dans un SVG | Logo dans la couverture, l'écran de connexion et la configuration |
-| `public/icons/icon-192.png` | 192×192 | Manifeste PWA, `purpose: any` |
-| `public/icons/icon-512.png` | 512×512 | Manifeste PWA, `purpose: any` |
-| `public/icons/icon-maskable-192.png` | 192×192 | Manifeste PWA, `purpose: maskable` (fond orange plein, dessin dans la zone sûre) |
-| `public/icons/icon-maskable-512.png` | 512×512 | Manifeste PWA, `purpose: maskable` |
-
-`npm run icons` ne les écrase pas : il s'arrête, sauf si vous le relancez avec `MIAMBOX_REGENERATE_PLACEHOLDERS=1`, ce qui redessine seulement les anciens placeholders (cocotte or sur fond bleu).
-
-## À faire de votre côté
-
-- Créer le projet Firebase, activer les fournisseurs (y compris Apple), déployer les règles.
-- Renseigner les variables Vercel, dont la clé Admin et `XAI_API_KEY`.
-- Ajouter le domaine de production aux domaines autorisés Firebase.
-- L'e-mail d'invitation n'est pas envoyé : la personne voit l'invitation en se connectant avec la bonne adresse.
+Les fonctions sont `extract`, `suggest`, `import-url`, `health` et `shortcut-import`. Ce ne sont pas des routes React.

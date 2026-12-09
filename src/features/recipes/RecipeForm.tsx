@@ -41,7 +41,7 @@ export function RecipeForm() {
   const library = useLibrary();
   const family = useFamily();
   const existing = id ? library.recipeById(id) : undefined;
-  const routeState = location.state as { draft?: RecipeDraft; fresh?: boolean } | null;
+  const routeState = location.state as { draft?: RecipeDraft; fresh?: boolean; photo?: File; fromImport?: boolean } | null;
   const initialDraft = useMemo(() => {
     if (id) return null;
     if (routeState?.fresh) {
@@ -66,7 +66,7 @@ export function RecipeForm() {
   const [customTag, setCustomTag] = useState("");
   const [notes, setNotes] = useState(initialDraft?.notes ?? "");
   const [shared, setShared] = useState(false);
-  const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [photoFile, setPhotoFile] = useState<File | null>(routeState?.photo instanceof File ? routeState.photo : null);
   const [removePhoto, setRemovePhoto] = useState(false);
   const [preview, setPreview] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -180,6 +180,18 @@ export function RecipeForm() {
         notes,
       });
       clearDraft();
+      if (routeState?.fromImport) {
+        const again = await modal.confirm({
+          title: "Recette enregistrée",
+          body: file ? "La photo a été jointe. Vous pouvez en coller une autre tout de suite." : "Vous pouvez en coller une autre tout de suite.",
+          confirmLabel: "Importer une autre recette",
+          cancelLabel: "Voir la recette",
+        });
+        if (again) {
+          navigate("/importer", { replace: true, state: { reset: true } });
+          return;
+        }
+      }
       navigate(`/recettes/${saved.id}`);
     };
     try {

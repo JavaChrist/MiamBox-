@@ -2,6 +2,7 @@ import { Camera, Download, LogOut, Trash2 } from "lucide-react";
 import { collection, getDocs } from "firebase/firestore";
 import { useEffect, useState } from "react";
 import { DiagnosticPanel } from "@/features/account/DiagnosticPanel";
+import { ShortcutPanel } from "@/features/account/ShortcutPanel";
 import { useAuth } from "@/services/auth";
 import { AccountAvatar } from "@/ui/AccountAvatar";
 import { requireDb } from "@/services/firebase";
@@ -161,6 +162,7 @@ export function AccountScreen() {
           </Button>
         </div>
       </section>
+      <ShortcutPanel />
       <DiagnosticPanel />
       <Button
         type="button"
