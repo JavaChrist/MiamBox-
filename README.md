@@ -83,7 +83,7 @@ Noms seulement. Les valeurs restent dans `.env.local` ou dans Vercel, jamais dan
 | `FIREBASE_ADMIN_CLIENT_EMAIL` | Admin, serveur |
 | `FIREBASE_ADMIN_PRIVATE_KEY` | Admin, serveur |
 | `XAI_API_KEY` | Assistant |
-| `XAI_MODEL` | Modèle, défaut `grok-4.7` |
+| `XAI_MODEL` | Modèle, défaut `grok-4.20-non-reasoning` |
 
 `GET /api/health` dit quelles variables sont présentes, sans jamais les renvoyer.
 

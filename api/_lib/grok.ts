@@ -29,10 +29,12 @@ Règles :
   Le petit-déjeuner exclut viande, poisson et gibier. Le goûter est un en-cas sucré, un gâteau, une tarte ou un fruit. Le déjeuner et le dîner sont les plats, entrées et accompagnements. Un gâteau n'est pas un déjeuner.
 - notes : seulement une ambiguïté utile, sinon chaîne vide.`;
 
-export const DEFAULT_XAI_MODEL = "grok-4.7";
+export const DEFAULT_XAI_MODEL = "grok-4.20-non-reasoning";
 
 export function xaiModel(): string {
-  return readEnvValue(process.env.XAI_MODEL) || DEFAULT_XAI_MODEL;
+  const configured = readEnvValue(process.env.XAI_MODEL);
+  if (!configured || configured === "grok-4.7") return DEFAULT_XAI_MODEL;
+  return configured;
 }
 
 export function xaiKey(): string {
@@ -45,19 +47,22 @@ function parseModelJson(content: string): unknown {
 }
 
 async function callModel(key: string, model: string, user: string, responseFormat: boolean): Promise<Response> {
+  const reasoning = !/non-reasoning/i.test(model);
   return fetch("https://api.x.ai/v1/chat/completions", {
     method: "POST",
     headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
     body: JSON.stringify({
       model,
       temperature: 0.2,
+      max_completion_tokens: 2048,
+      ...(reasoning ? { reasoning_effort: "low" } : {}),
       ...(responseFormat ? { response_format: { type: "json_object" } } : {}),
       messages: [
         { role: "system", content: SYSTEM },
-        { role: "user", content: user.slice(0, 20000) },
+        { role: "user", content: user.slice(0, 12000) },
       ],
     }),
-    signal: AbortSignal.timeout(18000),
+    signal: AbortSignal.timeout(50000),
   });
 }
 
