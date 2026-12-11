@@ -1,8 +1,8 @@
 import { doc, onSnapshot, setDoc } from "firebase/firestore";
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { addDays, mondayOf } from "@/lib/dates";
-import { addManualItem, buildShoppingList } from "@/lib/shopping";
-import { emptyWeek, type MealId, type MenuRole, type MenuState, type ShoppingState, type WeekState } from "@/lib/types";
+import { addManualItem, applyShoppingReview, buildShoppingList } from "@/lib/shopping";
+import { emptyWeek, type MealId, type MenuRole, type MenuState, type ShoppingItem, type ShoppingState, type WeekState } from "@/lib/types";
 import type { MergeLine } from "@/lib/units";
 import { useAuth } from "./auth";
 import { db, requireDb } from "./firebase";
@@ -29,6 +29,7 @@ interface PlansValue {
   addManual: (name: string, quantity: number | null, unit: string) => Promise<void>;
   removeManual: (id: string) => Promise<void>;
   clearShopping: () => Promise<void>;
+  reviewShopping: (visible: ShoppingItem[], groups: { name: string; indexes: number[] }[]) => Promise<number>;
 }
 
 const PlansContext = createContext<PlansValue | null>(null);
@@ -133,6 +134,16 @@ export function PlansProvider({ children }: { children: ReactNode }) {
         await writeShopping(addManualItem(shoppingRef.current, name, quantity, unit));
       },
       removeManual: (id) => writeShopping({ ...shoppingRef.current, items: shoppingRef.current.items.filter((item) => item.id !== id) }),
+      reviewShopping: async (visible, groups) => {
+        const current = shoppingRef.current;
+        const before = visible.length;
+        const items = applyShoppingReview(current.items, visible, groups);
+        const after = items.filter((item) => !item.atHome).length;
+        if (after < before) {
+          await writeShopping({ ...current, items, updatedAt: Date.now() });
+        }
+        return before - after;
+      },
       clearShopping: () => {
         const kept = shoppingRef.current.items.filter((item) => item.atHome);
         return writeShopping({

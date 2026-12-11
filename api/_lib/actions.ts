@@ -1,5 +1,5 @@
 import { findRecipeNode, jsonLdToDraft, normalizeDraft } from "../../src/lib/recipe-draft.js";
-import { askRecipe } from "./grok.js";
+import { askRecipe, askShoppingGroups } from "./grok.js";
 import { HttpError } from "./http.js";
 import { extractJsonLd, fetchPublicPage, htmlToText } from "./page.js";
 import { requireUser } from "./user.js";
@@ -48,4 +48,32 @@ export async function importUrlAction(authorization: string | undefined, body: u
   const text = htmlToText(html);
   if (text.length < 40) throw new HttpError(422, "La page ne contient pas de recette lisible.");
   return { recipe: normalizeDraft(await askRecipe(`La page ne contenait pas de JSON-LD Recipe. Extrais la recette de ce texte :\n\n${text}`)) };
+}
+
+export async function reviewShoppingAction(authorization: string | undefined, body: unknown): Promise<{ groups: { name: string; indexes: number[] }[] }> {
+  await requireUser(authorization);
+  const raw = asRecord(body).items;
+  const items = Array.isArray(raw) ? raw.slice(0, 80) : [];
+  const lines = items
+    .map((item, index) => {
+      const record = asRecord(item);
+      const name = String(record.name ?? "").trim();
+      if (!name) return "";
+      const quantity = record.quantity == null ? "" : String(record.quantity);
+      const unit = String(record.unit ?? "").trim();
+      return `${index}. ${quantity} ${unit} ${name}`.replace(/\s+/g, " ").trim();
+    })
+    .filter(Boolean);
+  if (lines.length < 2) return { groups: [] };
+  const result = asRecord(await askShoppingGroups(lines.join("\n")));
+  const groups = Array.isArray(result.groups) ? result.groups : [];
+  return {
+    groups: groups
+      .map((group) => {
+        const record = asRecord(group);
+        const indexes = Array.isArray(record.indexes) ? record.indexes.map(Number).filter((index) => Number.isInteger(index)) : [];
+        return { name: String(record.name ?? "").trim(), indexes };
+      })
+      .filter((group) => group.name && group.indexes.length >= 2),
+  };
 }

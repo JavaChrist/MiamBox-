@@ -14,11 +14,27 @@ export function fold(value: string): string {
 
 const NAME_EXCEPTIONS = new Set(["pois", "radis", "mais", "jus", "anis", "brebis"]);
 
-/** Clé de fusion : accents ignorés, pluriel simple retiré. */
+function singularToken(token: string): string {
+  if (token.endsWith("s") && !token.endsWith("ss") && token.length > 3 && !NAME_EXCEPTIONS.has(token)) return token.slice(0, -1);
+  return token;
+}
+
+const NAME_UNIT_WORDS = new Set(["piece", "gousse", "tranche", "pincee", "sachet", "boite", "verre", "kg", "mg", "ml", "cl", "g", "l"]);
+
+/** Clé de fusion : accents, pluriel, « ou … » et « réduit en poudre » ignorés. */
 export function nameKey(name: string): string {
   let key = fold(name).replace(/^d['’]/, "").replace(/^(de|d)\s+/, "");
-  if (key.endsWith("s") && !key.endsWith("ss") && key.length > 3 && !NAME_EXCEPTIONS.has(key)) key = key.slice(0, -1);
-  return key;
+  key = key.replace(/\breduites?\b/g, " ").replace(/\breduits?\b/g, " ");
+  key = key.replace(/\s+/g, " ").trim();
+  key = key.replace(/^(.+?)\s+ou\s+.+?\s+(en poudre)$/, "$1 $2");
+  key = key.replace(/^\d+(?:[.,]\d+)?\s+/, "");
+  return key
+    .split(" ")
+    .filter((word) => !NAME_UNIT_WORDS.has(fold(word)))
+    .map((word) => word.split(/['’]/).map(singularToken).join("'"))
+    .join(" ")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 type Dimension = "mass" | "volume" | "spoon" | "count";

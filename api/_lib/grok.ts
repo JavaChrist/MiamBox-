@@ -46,7 +46,15 @@ function parseModelJson(content: string): unknown {
   return JSON.parse(trimmed) as unknown;
 }
 
-async function callModel(key: string, model: string, user: string, responseFormat: boolean): Promise<Response> {
+const SHOPPING_SYSTEM = `Tu compares des libellés d'une liste de courses.
+Réponds uniquement avec un objet JSON : { "groups": [{ "name": "amandes en poudre", "indexes": [0, 2] }] }
+- Un groupe réunit le même produit, malgré le pluriel, l'orthographe ou une formule comme « réduit en poudre » ou « ou ».
+- N'associe pas deux produits différents, par exemple la farine et le lait, ou des amandes et des noisettes citées seules.
+- N'associe pas des lignes dont les unités ne s'additionnent pas, comme des grammes et des centilitres.
+- indexes reprend les numéros fournis. name est le libellé le plus court du groupe.
+- S'il n'y a rien à fusionner, groups est un tableau vide.`;
+
+async function callModel(key: string, model: string, system: string, user: string, responseFormat: boolean): Promise<Response> {
   const reasoning = !/non-reasoning/i.test(model);
   return fetch("https://api.x.ai/v1/chat/completions", {
     method: "POST",
@@ -58,7 +66,7 @@ async function callModel(key: string, model: string, user: string, responseForma
       ...(reasoning ? { reasoning_effort: "low" } : {}),
       ...(responseFormat ? { response_format: { type: "json_object" } } : {}),
       messages: [
-        { role: "system", content: SYSTEM },
+        { role: "system", content: system },
         { role: "user", content: user.slice(0, 12000) },
       ],
     }),
@@ -72,7 +80,7 @@ export async function askRecipe(user: string): Promise<unknown> {
   const model = xaiModel();
   let response: Response;
   try {
-    response = await callModel(key, model, user, true);
+    response = await callModel(key, model, SYSTEM, user, true);
   } catch (error) {
     console.error("Appel xAI interrompu", model, error);
     throw new HttpError(504, "Délai dépassé.");
@@ -81,7 +89,7 @@ export async function askRecipe(user: string): Promise<unknown> {
     const detail = await response.text();
     console.error("xAI a refusé le format JSON", model, response.status, detail.slice(0, 500));
     try {
-      response = await callModel(key, model, user, false);
+      response = await callModel(key, model, SYSTEM, user, false);
     } catch (error) {
       console.error("Second appel xAI interrompu", model, error);
       throw new HttpError(504, "Délai dépassé.");
@@ -103,5 +111,30 @@ export async function askRecipe(user: string): Promise<unknown> {
   } catch (error) {
     console.error("JSON du modèle illisible", error);
     throw new HttpError(502, "L'assistant n'a pas renvoyé une recette lisible.");
+  }
+}
+
+export async function askShoppingGroups(lines: string): Promise<unknown> {
+  const key = xaiKey();
+  if (!key) throw new HttpError(503, "Clé xAI manquante sur le serveur.");
+  const model = xaiModel();
+  let response: Response;
+  try {
+    response = await callModel(key, model, SHOPPING_SYSTEM, lines, true);
+  } catch (error) {
+    console.error("Vérification des courses interrompue", model, error);
+    throw new HttpError(504, "Délai dépassé.");
+  }
+  if (!response.ok) {
+    if (response.status === 429) throw new HttpError(429, "L'assistant est saturé. Réessayez dans un instant.");
+    throw new HttpError(502, "L'assistant n'a pas pu vérifier la liste.");
+  }
+  const payload = (await response.json()) as { choices?: { message?: { content?: string } }[] };
+  const content = payload.choices?.[0]?.message?.content;
+  if (!content) throw new HttpError(502, "L'assistant n'a renvoyé aucun texte.");
+  try {
+    return parseModelJson(content);
+  } catch {
+    throw new HttpError(502, "L'assistant n'a pas renvoyé une liste lisible.");
   }
 }

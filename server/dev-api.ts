@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { extractAction, importUrlAction, suggestAction } from "../api/_lib/actions.js";
+import { extractAction, importUrlAction, reviewShoppingAction, suggestAction } from "../api/_lib/actions.js";
 import { healthReport } from "../api/_lib/health.js";
 import { runAction } from "../api/_lib/http.js";
 
@@ -38,7 +38,9 @@ export async function handleDevApi(req: IncomingMessage, res: ServerResponse): P
         ? () => suggestAction(authorization, body)
         : url.pathname === "/api/import-url"
           ? () => importUrlAction(authorization, body)
-          : null;
+          : url.pathname === "/api/review-shopping"
+            ? () => reviewShoppingAction(authorization, body)
+            : null;
   if (!action) {
     res.statusCode = 404;
     res.setHeader("content-type", "application/json");
