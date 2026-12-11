@@ -1,6 +1,40 @@
 import { createId } from "./id";
 import type { ShoppingItem, ShoppingState } from "./types";
-import { canonicalUnit, mergeIngredients, type MergeLine } from "./units";
+import { canonicalUnit, mergeIngredients, mergeKey, type MergeLine } from "./units";
+
+/** Une ligne par article et par famille d'unités. Les quantités compatibles s'additionnent. */
+export function consolidateShopping(items: ShoppingItem[]): ShoppingItem[] {
+  const groups = new Map<string, ShoppingItem[]>();
+  const order: string[] = [];
+  for (const item of items) {
+    const bucket = item.atHome ? "home" : "buy";
+    const key = `${bucket}|${mergeKey(item.name, item.unit)}`;
+    if (!groups.has(key)) {
+      groups.set(key, []);
+      order.push(key);
+    }
+    groups.get(key)?.push(item);
+  }
+  return order.flatMap((key) => {
+    const group = groups.get(key);
+    if (!group?.length) return [];
+    const [line] = mergeIngredients(group.map((item) => ({ name: item.name, quantity: item.quantity, unit: item.unit })));
+    if (!line) return [];
+    const atHome = group[0]?.atHome ?? false;
+    return [
+      {
+        id: atHome ? `home:${line.key}` : line.key,
+        key: line.key,
+        name: line.name,
+        quantity: line.quantity,
+        unit: line.unit,
+        checked: group.every((item) => item.checked),
+        atHome,
+        manual: group.every((item) => item.manual),
+      },
+    ];
+  });
+}
 
 export function buildShoppingList(
   lines: MergeLine[],
@@ -8,7 +42,12 @@ export function buildShoppingList(
   label: string,
   source: ShoppingState["source"],
 ): ShoppingState {
-  const merged = mergeIngredients(lines);
+  const manualLines = previous.filter((item) => item.manual && !item.atHome);
+  const merged = mergeIngredients([
+    ...lines,
+    ...manualLines.map((item) => ({ name: item.name, quantity: item.quantity, unit: item.unit })),
+  ]);
+  const fromRecipes = new Set(mergeIngredients(lines).map((line) => line.key));
   const generatedKeys = new Set(merged.map((line) => line.key));
   const atHome = new Set(previous.filter((item) => item.atHome).map((item) => item.key));
   const checked = new Set(previous.filter((item) => item.checked).map((item) => item.key));
@@ -23,17 +62,16 @@ export function buildShoppingList(
       unit: line.unit,
       checked: checked.has(line.key),
       atHome: false,
-      manual: false,
+      manual: !fromRecipes.has(line.key),
     }));
 
-  const manual = previous.filter((item) => item.manual && !item.atHome && !generatedKeys.has(item.key));
-  const remembered = previous.filter((item) => item.atHome && generatedKeys.has(item.key));
+  const remembered = previous.filter((item) => item.atHome && (generatedKeys.has(item.key) || generatedKeys.has(mergeKey(item.name, item.unit))));
 
   return {
     label,
     source,
     updatedAt: Date.now(),
-    items: [...generated, ...manual, ...remembered],
+    items: consolidateShopping([...generated, ...remembered]),
   };
 }
 
@@ -54,7 +92,7 @@ export function addManualItem(state: ShoppingState, name: string, quantity: numb
     label: state.label || "Liste personnelle",
     source: state.source ?? "manual",
     updatedAt: Date.now(),
-    items: [...state.items, item],
+    items: consolidateShopping([...state.items, item]),
   };
 }
 

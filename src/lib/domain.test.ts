@@ -117,6 +117,30 @@ describe("menu et courses", () => {
     expect(merged[0]?.unit).toBe("g");
   });
 
+  it("additionne un article déjà saisi à la main avec celui des recettes", () => {
+    const list = buildShoppingList(
+      [{ name: "farine", quantity: 200, unit: "g" }],
+      [
+        {
+          id: "m",
+          key: "manual:m",
+          name: "Farine",
+          quantity: 50,
+          unit: "g",
+          checked: false,
+          atHome: false,
+          manual: true,
+        },
+      ],
+      "Menu",
+      "menu",
+    );
+    const flour = list.items.filter((item) => item.name.toLowerCase() === "farine");
+    expect(flour).toHaveLength(1);
+    expect(flour[0]?.quantity).toBe(250);
+    expect(flour[0]?.unit).toBe("g");
+  });
+
   it("retient les articles déjà à la maison", () => {
     const first = buildShoppingList([{ name: "beurre", quantity: 40, unit: "g" }], [], "Menu", "menu");
     const hidden = first.items.map((item) => (item.name === "beurre" ? { ...item, atHome: true } : item));

@@ -2,6 +2,7 @@ import type { DocumentData } from "firebase/firestore";
 import type { Category, Cost, Difficulty, Family, FamilyMember, Ingredient, Invitation, MealId, MenuState, Recipe, RecipeMeta, ShoppingState, Step, UserProfile, WeekState } from "@/lib/types";
 import { COSTS, DIFFICULTIES } from "@/lib/types";
 import { EMPTY_MENU, EMPTY_SHOPPING, MENU_ROLES, MEALS } from "@/lib/types";
+import { consolidateShopping } from "@/lib/shopping";
 
 function numberOrNull(value: unknown): number | null {
   if (typeof value === "number" && Number.isFinite(value)) return value;
@@ -172,7 +173,7 @@ export function shoppingFrom(data: DocumentData | undefined): ShoppingState {
         .filter((item): item is ShoppingState["items"][number] => Boolean(item))
     : [];
   const source = data.source === "menu" || data.source === "week" || data.source === "manual" ? data.source : null;
-  return { label: String(data.label ?? ""), source, updatedAt: Number(data.updatedAt ?? 0), items };
+  return { label: String(data.label ?? ""), source, updatedAt: Number(data.updatedAt ?? 0), items: consolidateShopping(items) };
 }
 
 export function weekFrom(weekStart: string, data: DocumentData | undefined): WeekState {
