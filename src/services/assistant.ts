@@ -53,6 +53,11 @@ export async function suggestRecipe(ingredients: string[], constraints: string):
   return normalizeDraft(result.recipe);
 }
 
+export async function reviewShopping(items: { name: string; quantity: number | null; unit: string }[]): Promise<{ name: string; indexes: number[] }[]> {
+  const result = await postJson<{ groups: { name: string; indexes: number[] }[] }>("/api/review-shopping", { items });
+  return Array.isArray(result.groups) ? result.groups : [];
+}
+
 export async function importRecipeUrl(url: string): Promise<RecipeDraft> {
   const result = await postJson<{ recipe: unknown }>("/api/import-url", { url });
   return normalizeDraft(result.recipe);

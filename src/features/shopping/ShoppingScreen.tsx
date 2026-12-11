@@ -1,10 +1,11 @@
-import { ChevronDown, ChevronRight, FileDown, House, Printer, RotateCcw, Trash2 } from "lucide-react";
+import { ChevronDown, ChevronRight, FileDown, House, LoaderCircle, Printer, RotateCcw, Sparkles, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { formatDay } from "@/lib/dates";
 import { mondayOf } from "@/lib/dates";
 import { formatAmount, formatPeople } from "@/lib/format";
 import { plannedFromMenu, plannedFromWeek, scaledLines } from "@/lib/menu";
 import { visibleItems } from "@/lib/shopping";
+import { reviewShopping } from "@/services/assistant";
 import { useLibrary } from "@/services/library";
 import { usePlans } from "@/services/plans";
 import { Button } from "@/ui/Button";
@@ -24,6 +25,7 @@ export function ShoppingScreen() {
   const [homeOpen, setHomeOpen] = useState(false);
   const [quantity, setQuantity] = useState("");
   const [unit, setUnit] = useState("");
+  const [reviewing, setReviewing] = useState(false);
   const shown = visibleItems(plans.shopping.items).sort((a, b) => Number(a.checked) - Number(b.checked) || a.name.localeCompare(b.name, "fr"));
   const atHome = plans.shopping.items.filter((item) => item.atHome);
 
@@ -49,6 +51,30 @@ export function ShoppingScreen() {
         <Button type="button" variant="secondary" onClick={() => rebuild("week")}>
           Depuis la semaine
         </Button>
+        {shown.length > 1 && (
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={reviewing}
+            onClick={() => {
+              setReviewing(true);
+              const visible = shown;
+              void reviewShopping(visible.map((item) => ({ name: item.name, quantity: item.quantity, unit: item.unit })))
+                .then((groups) => plans.reviewShopping(visible, groups))
+                .then(async (merged) => {
+                  await modal.info({
+                    title: merged > 0 ? "Liste vérifiée" : "Rien à regrouper",
+                    body: merged > 0 ? `${merged} ligne${merged > 1 ? "s" : ""} en double ont été additionnées.` : "L'assistant n'a pas trouvé d'articles identiques écrits différemment.",
+                  });
+                })
+                .catch((error: unknown) => modal.error(error))
+                .finally(() => setReviewing(false));
+            }}
+          >
+            {reviewing ? <LoaderCircle aria-hidden className="size-5 animate-spin" /> : <Sparkles aria-hidden className="size-5" />}
+            Vérifier
+          </Button>
+        )}
         <Button type="button" variant="secondary" onClick={() => downloadShoppingPdf(plans.shopping.label || "Liste de courses", plans.shopping.items)}>
           <FileDown aria-hidden className="size-5" />
           PDF

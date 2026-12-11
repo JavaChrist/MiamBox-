@@ -96,6 +96,31 @@ export function addManualItem(state: ShoppingState, name: string, quantity: numb
   };
 }
 
+function unitFamily(unit: string): string {
+  const key = mergeKey("article", unit);
+  return key.slice(key.indexOf("|") + 1);
+}
+
+/** Applique les groupes proposés par l'assistant. Les unités incompatibles restent séparées. */
+export function applyShoppingReview(items: ShoppingItem[], visible: ShoppingItem[], groups: { name: string; indexes: number[] }[]): ShoppingItem[] {
+  const renamed = items.map((item) => ({ ...item }));
+  for (const group of groups) {
+    const picked = [...new Set(group.indexes)]
+      .filter((index) => Number.isInteger(index) && index >= 0 && index < visible.length)
+      .map((index) => visible[index])
+      .filter((item): item is ShoppingItem => Boolean(item) && !item.atHome);
+    if (picked.length < 2) continue;
+    if (new Set(picked.map((item) => unitFamily(item.unit))).size > 1) continue;
+    const name = group.name.trim().slice(0, 80);
+    if (!name) continue;
+    const ids = new Set(picked.map((item) => item.id));
+    for (const item of renamed) {
+      if (ids.has(item.id)) item.name = name;
+    }
+  }
+  return consolidateShopping(renamed);
+}
+
 export function visibleItems(items: ShoppingItem[]): ShoppingItem[] {
   return items.filter((item) => !item.atHome);
 }

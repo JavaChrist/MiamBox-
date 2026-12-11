@@ -3,7 +3,7 @@ import { formatAmount, formatDuration, formatNumber } from "./format";
 import { isKnownSection, reorderSiblings, sectionOptions } from "./sections";
 import { menuTotals, scaledLines, type PlannedRecipe } from "./menu";
 import { jsonLdToDraft, parseIsoDuration } from "./recipe-draft";
-import { buildShoppingList } from "./shopping";
+import { applyShoppingReview, buildShoppingList } from "./shopping";
 import type { Category, Recipe } from "./types";
 import { mergeIngredients, nameKey, parseIngredientLine } from "./units";
 
@@ -45,6 +45,20 @@ describe("quantités", () => {
 
   it("fusionne les cuillères et les pluriels", () => {
     expect(nameKey("œufs")).toBe(nameKey("oeuf"));
+    expect(nameKey("amandes en poudre")).toBe(nameKey("amande en poudre"));
+    expect(nameKey("amandes ou noisettes réduites en poudre")).toBe(nameKey("amandes en poudre"));
+    const almonds = mergeIngredients([
+      { name: "amandes en poudre", quantity: 50, unit: "g" },
+      { name: "amandes ou noisettes réduites en poudre", quantity: 30, unit: "g" },
+    ]);
+    expect(almonds).toHaveLength(1);
+    expect(almonds[0]?.quantity).toBe(80);
+    const yolks = mergeIngredients([
+      { name: "jaunes d'oeufs", quantity: 6, unit: "pièce" },
+      { name: "jaune d’œuf", quantity: 4, unit: "pièces" },
+    ]);
+    expect(yolks).toHaveLength(1);
+    expect(yolks[0]?.quantity).toBe(10);
     const merged = mergeIngredients([
       { name: "huile", quantity: 1, unit: "c. à s." },
       { name: "huile", quantity: 3, unit: "c. à c." },
@@ -155,6 +169,22 @@ describe("menu et courses", () => {
     );
     expect(next.items.find((item) => item.name === "beurre")?.atHome).toBe(true);
     expect(next.items.find((item) => item.name === "farine")?.atHome).toBe(false);
+  });
+
+  it("applique une fusion proposée sans mélanger des unités incompatibles", () => {
+    const visible = [
+      { id: "a", key: "a", name: "amandes ou noisettes réduites en poudre", quantity: 50, unit: "g", checked: false, atHome: false, manual: false },
+      { id: "b", key: "b", name: "amandes en poudre", quantity: 30, unit: "g", checked: false, atHome: false, manual: false },
+      { id: "c", key: "c", name: "lait", quantity: 20, unit: "cl", checked: false, atHome: false, manual: false },
+      { id: "d", key: "d", name: "lait", quantity: 200, unit: "g", checked: false, atHome: false, manual: false },
+    ];
+    const merged = applyShoppingReview(visible, visible, [
+      { name: "amandes en poudre", indexes: [0, 1] },
+      { name: "lait", indexes: [2, 3] },
+    ]);
+    expect(merged.filter((item) => item.name === "amandes en poudre")).toHaveLength(1);
+    expect(merged.find((item) => item.name === "amandes en poudre")?.quantity).toBe(80);
+    expect(merged.filter((item) => item.name === "lait")).toHaveLength(2);
   });
 });
 
